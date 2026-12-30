@@ -27,6 +27,8 @@ final class AppViewModel: ObservableObject {
     @Published var appsScannedOnce: Bool = false
     @Published var selectedAppID: String?
     @Published var uninstallMessage: String?
+    @Published var uninstallHadFailures: Bool = false
+    @Published var uninstallNeedsPermissions: Bool = false
 
     // v1.1: Large Files state
     @Published var largeFiles: [LargeFileItem] = []
@@ -249,6 +251,8 @@ final class AppViewModel: ObservableObject {
         guard !isScanningApps else { return }
         isScanningApps = true
         uninstallMessage = nil
+        uninstallHadFailures = false
+        uninstallNeedsPermissions = false
         let excluded = settings.excludedPaths
 
         Task {
@@ -289,9 +293,17 @@ final class AppViewModel: ObservableObject {
                 }
             }
             if result.failures.isEmpty {
-                self.uninstallMessage = "Se movió \(app.name) y sus restos a la Papelera (\(ByteFormat.string(from: result.freedBytes)))."
+                self.uninstallHadFailures = false
+                self.uninstallNeedsPermissions = false
+                let adminNote = result.usedAdminElevation ? " (con autorización de administrador)" : ""
+                self.uninstallMessage = "Se movió \(app.name) y sus restos a la Papelera (\(ByteFormat.string(from: result.freedBytes)))\(adminNote)."
             } else {
-                self.uninstallMessage = "No se pudieron mover algunos elementos: \(result.failures.joined(separator: "; "))"
+                self.uninstallHadFailures = true
+                self.uninstallNeedsPermissions = result.needsPrivacyPermission
+                let prefix = result.removedCount > 0
+                    ? "Se movieron \(result.removedCount) elementos, pero algunos quedaron protegidos: "
+                    : "No se pudieron mover algunos elementos: "
+                self.uninstallMessage = prefix + result.failures.joined(separator: "; ")
             }
         }
     }

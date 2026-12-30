@@ -61,11 +61,25 @@ actor UninstallerService {
         return apps.sorted { $0.totalSizeBytes > $1.totalSizeBytes }
     }
 
-    func uninstall(app: InstalledAppItem) async -> (freedBytes: Int64, removedCount: Int, failures: [String]) {
+    struct UninstallResult: Sendable {
+        let freedBytes: Int64
+        let removedCount: Int
+        let failures: [String]
+        let usedAdminElevation: Bool
+        let needsPrivacyPermission: Bool
+    }
+
+    func uninstall(app: InstalledAppItem) async -> UninstallResult {
         var freedBytes: Int64 = 0
         var removedCount = 0
         var failures: [String] = []
-        let homePath = fm.homeDirectoryForCurrentUser.standardizedFileURL.path
+        var needsAdminTargets: [(url: URL, size: Int64, label: String)] = []
+        var usedAdminElevation = false
+        var needsPrivacyPermission = false
+
+        let homeURL = fm.homeDirectoryForCurrentUser.standardizedFileURL
+        let homePath = homeURL.path
+        let trashURL = homeURL.appendingPathComponent(".Trash", isDirectory: true)
 
         var targets: [(url: URL, size: Int64, label: String)] = []
         if app.removeBundle {
@@ -75,9 +89,9 @@ actor UninstallerService {
             targets.append((leftover.url, leftover.sizeBytes, "\(app.name) · \(leftover.kind)"))
         }
 
+        // 1. First pass: try normal Finder/Trash API (no password prompt for user-owned apps)
         for target in targets {
             let stdPath = target.url.standardizedFileURL.path
-            // Extra safety: only allow /Applications/*.app or paths inside user's home directory
             let allowed = stdPath.hasPrefix("/Applications/") || stdPath.hasPrefix(homePath + "/")
             guard allowed, fm.fileExists(atPath: stdPath) else { continue }
 
@@ -86,12 +100,121 @@ actor UninstallerService {
                 try fm.trashItem(at: target.url, resultingItemURL: &resultURL)
                 freedBytes += target.size
                 removedCount += 1
-            } catch {
-                failures.append("\(target.label): \(error.localizedDescription)")
+            } catch let nsError as NSError {
+                if isPermissionError(nsError) {
+                    needsAdminTargets.append(target)
+                } else {
+                    failures.append("\(target.label): \(nsError.localizedDescription)")
+                }
             }
         }
 
-        return (freedBytes, removedCount, failures)
+        // 2. Second pass: if any items failed due to permissions (e.g. Mac App Store apps owned by root),
+        // retry ALL of them in ONE single native macOS Touch ID / password prompt via osascript.
+        if !needsAdminTargets.isEmpty {
+            usedAdminElevation = true
+            let adminOutcome = runPrivilegedMoveToTrash(targets: needsAdminTargets, trashURL: trashURL)
+            for target in needsAdminTargets {
+                let stdPath = target.url.standardizedFileURL.path
+                if !fm.fileExists(atPath: stdPath) {
+                    freedBytes += target.size
+                    removedCount += 1
+                } else {
+                    if stdPath.contains("/Library/Containers/") || stdPath.hasPrefix("/Applications/") {
+                        needsPrivacyPermission = true
+                    }
+                    let detail = adminOutcome.errorMessage ?? "macOS bloqueó el acceso a este elemento."
+                    failures.append("\(target.label): \(detail)")
+                }
+            }
+        }
+
+        return UninstallResult(
+            freedBytes: freedBytes,
+            removedCount: removedCount,
+            failures: failures,
+            usedAdminElevation: usedAdminElevation,
+            needsPrivacyPermission: needsPrivacyPermission
+        )
+    }
+
+    private func isPermissionError(_ error: NSError) -> Bool {
+        if error.domain == NSCocoaErrorDomain {
+            let permCodes: Set<Int> = [
+                NSFileWriteNoPermissionError,
+                NSFileReadNoPermissionError,
+                NSFileWriteVolumeReadOnlyError,
+                513 // NSFileWriteNoPermissionError
+            ]
+            if permCodes.contains(error.code) { return true }
+        }
+        if error.domain == NSPOSIXErrorDomain && (error.code == Int(EACCES) || error.code == Int(EPERM)) {
+            return true
+        }
+        let msg = error.localizedDescription.lowercased()
+        return msg.contains("permiso") || msg.contains("permission") || msg.contains("not permitted")
+    }
+
+    private func uniqueTrashDestination(for sourceURL: URL, in trashURL: URL) -> URL {
+        let baseName = sourceURL.deletingPathExtension().lastPathComponent
+        let ext = sourceURL.pathExtension
+        var candidate = trashURL.appendingPathComponent(sourceURL.lastPathComponent)
+        if !fm.fileExists(atPath: candidate.path) {
+            return candidate
+        }
+        let timestamp = Int(Date().timeIntervalSince1970)
+        let newName = ext.isEmpty ? "\(baseName)-\(timestamp)" : "\(baseName)-\(timestamp).\(ext)"
+        candidate = trashURL.appendingPathComponent(newName)
+        return candidate
+    }
+
+    private func shellQuote(_ path: String) -> String {
+        return "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
+    private func appleScriptStringEscape(_ s: String) -> String {
+        return s
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+    }
+
+    private func runPrivilegedMoveToTrash(
+        targets: [(url: URL, size: Int64, label: String)],
+        trashURL: URL
+    ) -> (success: Bool, errorMessage: String?) {
+        var commands: [String] = []
+        for target in targets {
+            let src = shellQuote(target.url.standardizedFileURL.path)
+            let dst = shellQuote(uniqueTrashDestination(for: target.url, in: trashURL).path)
+            // Use /bin/mv -f to move into user's Trash; continue on individual failures so other items still succeed.
+            commands.append("/bin/mv -f \(src) \(dst) 2>/dev/null || true")
+        }
+        let combined = commands.joined(separator: "; ")
+        let scriptSource = "do shell script \"\(appleScriptStringEscape(combined))\" with administrator privileges"
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.arguments = ["-e", scriptSource]
+
+        let stderrPipe = Pipe()
+        process.standardError = stderrPipe
+
+        do {
+            try process.run()
+            process.waitUntilExit()
+            if process.terminationStatus == 0 {
+                return (true, nil)
+            } else {
+                let errData = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+                let errText = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let errText = errText, errText.contains("-128") {
+                    return (false, "Autenticación cancelada por el usuario.")
+                }
+                return (false, errText?.isEmpty == false ? errText : "No se pudieron obtener permisos de administrador.")
+            }
+        } catch {
+            return (false, error.localizedDescription)
+        }
     }
 
     private func readInfoPlist(for appURL: URL) -> [String: Any] {

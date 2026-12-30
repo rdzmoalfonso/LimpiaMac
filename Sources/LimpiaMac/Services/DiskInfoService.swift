@@ -49,6 +49,12 @@ enum DiskInfoService {
         }
     }
 
+    static func openAppManagementSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     static func macOSVersionLabel() -> String {
         let info = ProcessInfo.processInfo.operatingSystemVersion
         let arch: String

@@ -61,15 +61,25 @@ struct UninstallerView: View {
             .padding(.bottom, 16)
 
             if let msg = viewModel.uninstallMessage {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(Color(red: 0.22, green: 0.88, blue: 0.62))
+                HStack(spacing: 10) {
+                    Image(systemName: viewModel.uninstallHadFailures ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                        .foregroundColor(viewModel.uninstallHadFailures
+                                         ? Color(red: 1.0, green: 0.76, blue: 0.28)
+                                         : Color(red: 0.22, green: 0.88, blue: 0.62))
                     Text(msg)
                         .font(.system(size: 12))
-                        .foregroundColor(.white.opacity(0.9))
+                        .foregroundColor(.white.opacity(0.92))
                     Spacer()
+                    if viewModel.uninstallNeedsPermissions {
+                        Button("Gestión de apps") {
+                            DiskInfoService.openAppManagementSettings()
+                        }
+                        .buttonStyle(SecondaryGlassButtonStyle())
+                    }
                     Button("Cerrar") {
                         viewModel.uninstallMessage = nil
+                        viewModel.uninstallHadFailures = false
+                        viewModel.uninstallNeedsPermissions = false
                     }
                     .buttonStyle(.plain)
                     .font(.system(size: 11, weight: .semibold))
