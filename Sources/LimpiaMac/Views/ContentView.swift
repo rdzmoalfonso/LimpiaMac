@@ -26,7 +26,8 @@ struct ContentView: View {
 
             HStack(spacing: 0) {
                 SidebarView()
-                    .frame(width: 248)
+                    .frame(width: 260)
+                    .frame(maxHeight: .infinity)
 
                 Divider()
                     .overlay(Color.white.opacity(0.08))
@@ -60,6 +61,8 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(.easeInOut(duration: 0.2), value: viewModel.selectedSection)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
         }
         .onAppear {
             viewModel.refreshSystemStatus()

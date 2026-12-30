@@ -28,53 +28,55 @@ struct SidebarView: View {
                 }
             }
             .padding(.horizontal, 18)
-            .padding(.top, 38)
-            .padding(.bottom, 22)
+            .padding(.top, 32)
+            .padding(.bottom, 14)
 
-            // Primary Navigation
-            VStack(alignment: .leading, spacing: 4) {
-                sidebarRow(section: .smartCare, badgeText: smartCareBadge)
+            // Primary Navigation (scrollable so compact windows never clip bottom action bars)
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 3) {
+                    sidebarRow(section: .smartCare, badgeText: smartCareBadge)
 
-                Text("LIMPIEZA")
-                    .font(.system(size: 10, weight: .semibold))
-                    .tracking(1.1)
-                    .foregroundColor(Color.white.opacity(0.42))
-                    .padding(.horizontal, 14)
-                    .padding(.top, 16)
-                    .padding(.bottom, 4)
+                    Text("LIMPIEZA")
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(1.1)
+                        .foregroundColor(Color.white.opacity(0.42))
+                        .padding(.horizontal, 12)
+                        .padding(.top, 12)
+                        .padding(.bottom, 3)
 
-                sidebarRow(section: .caches, badgeText: badge(for: .caches))
-                sidebarRow(section: .logsAndJunk, badgeText: badge(for: .logsAndJunk))
-                sidebarRow(section: .trash, badgeText: badge(for: .trash))
-                sidebarRow(section: .developer, badgeText: badge(for: .developer))
+                    sidebarRow(section: .caches, badgeText: badge(for: .caches))
+                    sidebarRow(section: .logsAndJunk, badgeText: badge(for: .logsAndJunk))
+                    sidebarRow(section: .trash, badgeText: badge(for: .trash))
+                    sidebarRow(section: .developer, badgeText: badge(for: .developer))
 
-                Text("HERRAMIENTAS")
-                    .font(.system(size: 10, weight: .semibold))
-                    .tracking(1.1)
-                    .foregroundColor(Color.white.opacity(0.42))
-                    .padding(.horizontal, 14)
-                    .padding(.top, 16)
-                    .padding(.bottom, 4)
+                    Text("HERRAMIENTAS")
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(1.1)
+                        .foregroundColor(Color.white.opacity(0.42))
+                        .padding(.horizontal, 12)
+                        .padding(.top, 12)
+                        .padding(.bottom, 3)
 
-                sidebarRow(section: .uninstaller, badgeText: viewModel.appsScannedOnce ? "\(viewModel.installedApps.count)" : nil)
-                sidebarRow(section: .orphanedLeftovers, badgeText: viewModel.orphanedScannedOnce && viewModel.orphanedTotalBytes > 0 ? ByteFormat.string(from: viewModel.orphanedTotalBytes) : nil)
-                sidebarRow(section: .largeFiles, badgeText: viewModel.largeFilesScannedOnce && !viewModel.largeFiles.isEmpty ? "\(viewModel.largeFiles.count)" : nil)
-                sidebarRow(section: .duplicates, badgeText: viewModel.duplicatesScannedOnce && !viewModel.duplicateGroups.isEmpty ? "\(viewModel.duplicateGroups.count)" : nil)
-                sidebarRow(section: .performance, badgeText: viewModel.launchAgentsLoadedOnce && viewModel.enabledLaunchAgentsCount > 0 ? "\(viewModel.enabledLaunchAgentsCount)" : nil)
+                    sidebarRow(section: .uninstaller, badgeText: viewModel.appsScannedOnce ? "\(viewModel.installedApps.count)" : nil)
+                    sidebarRow(section: .orphanedLeftovers, badgeText: viewModel.orphanedScannedOnce && viewModel.orphanedTotalBytes > 0 ? ByteFormat.string(from: viewModel.orphanedTotalBytes) : nil)
+                    sidebarRow(section: .largeFiles, badgeText: viewModel.largeFilesScannedOnce && !viewModel.largeFiles.isEmpty ? "\(viewModel.largeFiles.count)" : nil)
+                    sidebarRow(section: .duplicates, badgeText: viewModel.duplicatesScannedOnce && !viewModel.duplicateGroups.isEmpty ? "\(viewModel.duplicateGroups.count)" : nil)
+                    sidebarRow(section: .performance, badgeText: viewModel.launchAgentsLoadedOnce && viewModel.enabledLaunchAgentsCount > 0 ? "\(viewModel.enabledLaunchAgentsCount)" : nil)
 
-                Text("SISTEMA")
-                    .font(.system(size: 10, weight: .semibold))
-                    .tracking(1.1)
-                    .foregroundColor(Color.white.opacity(0.42))
-                    .padding(.horizontal, 14)
-                    .padding(.top, 16)
-                    .padding(.bottom, 4)
+                    Text("SISTEMA")
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(1.1)
+                        .foregroundColor(Color.white.opacity(0.42))
+                        .padding(.horizontal, 12)
+                        .padding(.top, 12)
+                        .padding(.bottom, 3)
 
-                sidebarRow(section: .settings, badgeText: viewModel.availableUpdate != nil ? "Nueva" : nil)
+                    sidebarRow(section: .settings, badgeText: viewModel.availableUpdate != nil ? "Nueva" : nil)
+                }
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
             }
-            .padding(.horizontal, 10)
-
-            Spacer()
+            .frame(maxHeight: .infinity)
 
             // Disk Usage Footer Card
             VStack(alignment: .leading, spacing: 10) {
@@ -115,7 +117,8 @@ struct SidebarView: View {
             }
             .glassCard(cornerRadius: 14, padding: 12)
             .padding(.horizontal, 12)
-            .padding(.bottom, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 14)
         }
         .background(AppTheme.sidebarBackground)
     }
@@ -139,14 +142,14 @@ struct SidebarView: View {
         Button {
             viewModel.selectedSection = section
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: section.iconName)
-                    .font(.system(size: 13.5, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(isSelected ? .white : iconColor(for: section))
-                    .frame(width: 22)
+                    .frame(width: 20)
 
                 Text(section.title)
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .medium, design: .rounded))
+                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium, design: .rounded))
                     .foregroundColor(isSelected ? .white : .white.opacity(0.78))
                     .lineLimit(1)
 
@@ -154,18 +157,19 @@ struct SidebarView: View {
 
                 if let badgeText = badgeText {
                     Text(badgeText)
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                         .foregroundColor(.white.opacity(isSelected ? 0.95 : 0.80))
-                        .padding(.horizontal, 7)
+                        .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(
                             Capsule()
                                 .fill(isSelected ? Color.white.opacity(0.22) : Color.white.opacity(0.10))
                         )
+                        .fixedSize()
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8.5)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(isSelected ? AnyShapeStyle(AppTheme.heroGradient) : AnyShapeStyle(Color.clear))
