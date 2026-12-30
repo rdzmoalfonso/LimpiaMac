@@ -58,6 +58,8 @@ struct SidebarView: View {
 
                 sidebarRow(section: .uninstaller, badgeText: viewModel.appsScannedOnce ? "\(viewModel.installedApps.count)" : nil)
                 sidebarRow(section: .largeFiles, badgeText: viewModel.largeFilesScannedOnce && !viewModel.largeFiles.isEmpty ? "\(viewModel.largeFiles.count)" : nil)
+                sidebarRow(section: .duplicates, badgeText: viewModel.duplicatesScannedOnce && !viewModel.duplicateGroups.isEmpty ? "\(viewModel.duplicateGroups.count)" : nil)
+                sidebarRow(section: .performance, badgeText: viewModel.launchAgentsLoadedOnce && viewModel.enabledLaunchAgentsCount > 0 ? "\(viewModel.enabledLaunchAgentsCount)" : nil)
 
                 Text("SISTEMA")
                     .font(.system(size: 10, weight: .semibold))
@@ -182,6 +184,8 @@ struct SidebarView: View {
         case .developer: return Color(red: 0.24, green: 0.84, blue: 0.72)
         case .uninstaller: return Color(red: 0.64, green: 0.44, blue: 0.98)
         case .largeFiles: return Color(red: 0.98, green: 0.64, blue: 0.24)
+        case .performance: return Color(red: 0.24, green: 0.72, blue: 0.98)
+        case .duplicates: return Color(red: 0.86, green: 0.38, blue: 0.96)
         case .settings: return Color.white.opacity(0.65)
         }
     }

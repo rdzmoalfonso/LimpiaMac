@@ -47,6 +47,10 @@ struct ContentView: View {
                         UninstallerView()
                     case .largeFiles:
                         LargeFilesView()
+                    case .performance:
+                        PerformanceView()
+                    case .duplicates:
+                        DuplicatesView()
                     case .settings:
                         SettingsView()
                     }

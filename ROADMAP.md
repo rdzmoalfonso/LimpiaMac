@@ -10,7 +10,7 @@ Ruta oficial de evolución para **LimpiaMac** (macOS 13+, Universal Apple Silico
 - **Desarrollador**: Xcode (`DerivedData`, cachés, `CoreSimulator`, `Archives`, `iOS DeviceSupport`), Homebrew, npm, pnpm, Yarn, pip, CocoaPods, Gradle, Cargo y Go.
 - **Ajustes y Seguridad**: modo seguro (Mover a la Papelera), exclusiones persistentes, comprobación de Acceso total al disco e historial.
 
-## 🚀 v1.1 — Desinstalador, Archivos Grandes y Barra de Menú (Actual)
+## ✅ v1.1 — Desinstalador, Archivos Grandes y Barra de Menú
 - **Desinstalador de Apps (`Aplicaciones`)**:
   - Inventario de apps en `/Applications` y `~/Applications` con icono nativo, versión y tamaño real.
   - Detección automática de restos en `~/Library` (`Application Support`, `Caches`, `Preferences`, `Containers`, `Saved Application State`, `Logs`, `HTTPStorages`, `LaunchAgents`).
@@ -18,11 +18,11 @@ Ruta oficial de evolución para **LimpiaMac** (macOS 13+, Universal Apple Silico
 - **Archivos Grandes y Antiguos (`Archivos Grandes`)**:
   - Escaneo configurable (`50 MB` – `1 GB`) en `~/Downloads`, `~/Documents`, `~/Desktop`, `~/Movies` y `~/Pictures`.
   - Etiquetas de antigüedad (`> 6 meses`, `> 1 año`) y selección consciente (desmarcados por defecto para máxima seguridad).
-- **Monitor en Barra de Menú (`MenuBarExtra`)**:
+- **Monitor en Barra de Menú (`NSStatusItem`)**:
   - Métricas reales de **CPU**, **RAM** y **disco libre** junto al reloj.
   - Acciones rápidas: abrir LimpiaMac, iniciar análisis y salir.
 
-## 🔜 v1.2 — Rendimiento y Duplicados
+## 🚀 v1.2 — Rendimiento y Duplicados (Actual)
 - Gestor de elementos de inicio (`LaunchAgents` de usuario) con opción de activar/desactivar.
 - Monitor de procesos con mayor consumo de CPU/RAM.
 - Tareas rápidas de mantenimiento (vaciar caché DNS, reconstruir Launch Services y Quick Look).

@@ -38,11 +38,37 @@ final class AppViewModel: ObservableObject {
     @Published var largeFileThresholdMB: Int = 100
     @Published var largeFilesMessage: String?
 
+    // v1.2: Performance state
+    @Published var launchAgents: [LaunchAgentItem] = []
+    @Published var isLoadingLaunchAgents: Bool = false
+    @Published var launchAgentsLoadedOnce: Bool = false
+    @Published var launchAgentMessage: String?
+    @Published var launchAgentHadError: Bool = false
+
+    @Published var topProcesses: [ProcessUsageItem] = []
+    @Published var isLoadingProcesses: Bool = false
+    @Published var processMessage: String?
+    @Published var processHadError: Bool = false
+
+    @Published var runningMaintenanceTasks: Set<MaintenanceTaskKind> = []
+    @Published var maintenanceResults: [MaintenanceTaskKind: MaintenanceTaskResult] = [:]
+
+    // v1.2: Duplicates state
+    @Published var duplicateGroups: [DuplicateGroup] = []
+    @Published var isScanningDuplicates: Bool = false
+    @Published var duplicatesScannedOnce: Bool = false
+    @Published var duplicateMinSizeKB: Int = 1024 // 1 MB default
+    @Published var duplicateScanProgress: Double = 0
+    @Published var duplicateScanStatus: String = "Listo para buscar archivos duplicados"
+    @Published var duplicatesMessage: String?
+
     let settings: SettingsStore
     private let scanner = ScannerService()
     private let cleaner = CleanerService()
     private let uninstaller = UninstallerService()
     private let largeFilesService = LargeFilesService()
+    private let performanceService = PerformanceService()
+    private let duplicatesService = DuplicatesService()
     private let monitor = SystemMonitorService()
     private var monitorTimer: Timer?
     private var menuBarController: MenuBarController?
@@ -364,6 +390,196 @@ final class AppViewModel: ObservableObject {
             self.largeFilesMessage = result.failures.isEmpty
                 ? "Se movieron \(result.removedCount) archivos a la Papelera (\(ByteFormat.string(from: result.freedBytes)))."
                 : "Algunos archivos no pudieron moverse: \(result.failures.count)."
+        }
+    }
+
+    // MARK: - v1.2 Performance Actions
+
+    var enabledLaunchAgentsCount: Int {
+        launchAgents.filter(\.isEnabled).count
+    }
+
+    func refreshLaunchAgents() {
+        guard !isLoadingLaunchAgents else { return }
+        isLoadingLaunchAgents = true
+        launchAgentMessage = nil
+        launchAgentHadError = false
+
+        Task {
+            let found = await performanceService.scanLaunchAgents()
+            self.launchAgents = found
+            self.launchAgentsLoadedOnce = true
+            self.isLoadingLaunchAgents = false
+        }
+    }
+
+    func toggleLaunchAgent(id: String) {
+        guard let idx = launchAgents.firstIndex(where: { $0.id == id }) else { return }
+        let target = launchAgents[idx]
+        launchAgentMessage = nil
+        launchAgentHadError = false
+
+        Task {
+            let result = await performanceService.toggleLaunchAgent(target)
+            if let updated = result.updated,
+               let currentIdx = self.launchAgents.firstIndex(where: { $0.id == id }) {
+                self.launchAgents[currentIdx] = updated
+                self.launchAgents.sort {
+                    if $0.isEnabled != $1.isEnabled { return $0.isEnabled && !$1.isEnabled }
+                    return $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending
+                }
+                if let note = result.errorMessage {
+                    self.launchAgentHadError = false
+                    self.launchAgentMessage = note
+                } else {
+                    self.launchAgentHadError = false
+                    self.launchAgentMessage = updated.isEnabled
+                        ? "Se activó «\(updated.label)»."
+                        : "Se desactivó «\(updated.label)»."
+                }
+            } else {
+                self.launchAgentHadError = true
+                self.launchAgentMessage = result.errorMessage ?? "No se pudo cambiar el estado del agente."
+            }
+        }
+    }
+
+    func refreshTopProcesses() {
+        guard !isLoadingProcesses else { return }
+        isLoadingProcesses = true
+        processMessage = nil
+        processHadError = false
+
+        Task {
+            let list = await performanceService.sampleTopProcesses(limit: 40)
+            self.topProcesses = list
+            self.systemMetrics = self.monitor.sample()
+            self.isLoadingProcesses = false
+        }
+    }
+
+    func terminateProcess(_ item: ProcessUsageItem, force: Bool = false) {
+        Task {
+            let res = await performanceService.terminateProcess(pid: item.pid, force: force)
+            self.processHadError = !res.success
+            self.processMessage = res.message
+            if res.success {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                self.refreshTopProcesses()
+            }
+        }
+    }
+
+    func runMaintenanceTask(_ kind: MaintenanceTaskKind) {
+        guard !runningMaintenanceTasks.contains(kind) else { return }
+        runningMaintenanceTasks.insert(kind)
+
+        Task {
+            let result = await performanceService.runMaintenanceTask(kind)
+            self.maintenanceResults[kind] = result
+            self.runningMaintenanceTasks.remove(kind)
+        }
+    }
+
+    // MARK: - v1.2 Duplicates Actions
+
+    var duplicatesReclaimableBytes: Int64 {
+        duplicateGroups.reduce(0) { $0 + $1.reclaimableBytes }
+    }
+
+    var duplicatesSelectedBytes: Int64 {
+        duplicateGroups.reduce(0) { $0 + $1.selectedBytes }
+    }
+
+    var duplicatesSelectedCount: Int {
+        duplicateGroups.reduce(0) { acc, group in
+            acc + group.files.filter(\.isSelected).count
+        }
+    }
+
+    func scanDuplicates() {
+        guard !isScanningDuplicates else { return }
+        isScanningDuplicates = true
+        duplicatesMessage = nil
+        duplicateScanProgress = 0.04
+        duplicateScanStatus = "Preparando búsqueda de duplicados..."
+        let minBytes = Int64(duplicateMinSizeKB) * 1024
+        let excluded = settings.excludedPaths
+
+        Task {
+            let groups = await duplicatesService.scan(
+                minimumBytes: minBytes,
+                excludedPaths: excluded
+            ) { [weak self] update in
+                Task { @MainActor in
+                    guard let self = self else { return }
+                    self.duplicateScanStatus = update.message
+                    self.duplicateScanProgress = max(self.duplicateScanProgress, update.fraction)
+                }
+            }
+
+            self.duplicateGroups = groups
+            self.duplicatesScannedOnce = true
+            self.isScanningDuplicates = false
+            self.duplicateScanProgress = 1.0
+            self.duplicateScanStatus = groups.isEmpty
+                ? "No se encontraron archivos duplicados"
+                : "Se encontraron \(groups.count) grupos de duplicados exactos"
+        }
+    }
+
+    func toggleDuplicateFile(groupID: String, fileID: String) {
+        guard let gIdx = duplicateGroups.firstIndex(where: { $0.id == groupID }),
+              let fIdx = duplicateGroups[gIdx].files.firstIndex(where: { $0.id == fileID }) else {
+            return
+        }
+        duplicateGroups[gIdx].files[fIdx].isSelected.toggle()
+    }
+
+    func autoSelectDuplicateCopies() {
+        for gIdx in duplicateGroups.indices {
+            // Keep the first file (oldest modified date) unselected, mark the rest
+            for fIdx in duplicateGroups[gIdx].files.indices {
+                duplicateGroups[gIdx].files[fIdx].isSelected = (fIdx > 0)
+            }
+        }
+    }
+
+    func clearDuplicateSelection() {
+        for gIdx in duplicateGroups.indices {
+            for fIdx in duplicateGroups[gIdx].files.indices {
+                duplicateGroups[gIdx].files[fIdx].isSelected = false
+            }
+        }
+    }
+
+    func moveSelectedDuplicatesToTrash() {
+        let targets = duplicateGroups.flatMap { $0.files.filter(\.isSelected) }
+        guard !targets.isEmpty else { return }
+
+        Task {
+            let result = await duplicatesService.moveToTrash(items: targets)
+            let targetIDs = Set(targets.map(\.id))
+
+            for gIdx in self.duplicateGroups.indices {
+                self.duplicateGroups[gIdx].files.removeAll { file in
+                    targetIDs.contains(file.id) && !FileManager.default.fileExists(atPath: file.url.path)
+                }
+            }
+            self.duplicateGroups.removeAll { $0.files.count < 2 }
+
+            self.refreshSystemStatus()
+            if result.removedCount > 0 {
+                self.settings.recordCleanup(
+                    freedBytes: result.freedBytes,
+                    itemsCount: result.removedCount,
+                    mode: .moveToTrash
+                )
+            }
+
+            self.duplicatesMessage = result.failures.isEmpty
+                ? "Se movieron \(result.removedCount) duplicados a la Papelera (\(ByteFormat.string(from: result.freedBytes)))."
+                : "Se movieron \(result.removedCount) archivos; \(result.failures.count) no pudieron moverse."
         }
     }
 

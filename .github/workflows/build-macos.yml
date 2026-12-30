@@ -24,7 +24,7 @@ jobs:
       - name: Compilar LimpiaMac.app (Universal arm64 + x86_64)
         run: |
           chmod +x scripts/build_app.sh
-          VERSION="1.1.0" BUILD_NUMBER="${{ github.run_number }}" ./scripts/build_app.sh
+          VERSION="1.2.0" BUILD_NUMBER="${{ github.run_number }}" ./scripts/build_app.sh
 
       - name: Subir artefactos (.app.zip y .dmg)
         uses: actions/upload-artifact@v4
@@ -40,16 +40,18 @@ jobs:
         if: startsWith(github.ref, 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: LimpiaMac v1.1.${{ github.run_number }} (Universal)
+          tag_name: v1.2.${{ github.run_number }}
+          name: LimpiaMac v1.2.${{ github.run_number }} (Universal)
           body: |
-            Compilación universal de **LimpiaMac v1.1** (Apple Silicon M1–M4 e Intel, macOS 13 Ventura o superior).
+            Compilación universal de **LimpiaMac v1.2** (Apple Silicon M1–M4 e Intel, macOS 13 Ventura o superior).
 
-            ### Novedades en v1.1
-            - **Desinstalador de Apps (`Aplicaciones`)**: lista tus apps con tamaño real, detecta automáticamente sus restos en `~/Library` (`Application Support`, `Caches`, `Preferences`, `Containers`, `Saved Application State`, `Logs`, `HTTPStorages`, `LaunchAgents`) y envía todo a la Papelera.
-            - **Archivos Grandes y Antiguos (`Archivos Grandes`)**: escaneo configurable (`50 MB` – `1 GB`) en Descargas, Documentos, Escritorio, Videos e Imágenes, con etiquetas de antigüedad y selección consciente.
-            - **Monitor en Barra de Menú**: métricas reales de **CPU**, **RAM** y **disco libre** junto al reloj con accesos rápidos.
-            - Incluye `ROADMAP.md` con la ruta planificada hacia v1.2 y v1.3.
+            ### Novedades en v1.2
+            - **Rendimiento (`Rendimiento`)**:
+              - **Gestor de elementos de inicio (`LaunchAgents`)**: lista tus agentes de usuario en `~/Library/LaunchAgents` y permite activarlos/desactivarlos al instante con `launchctl` + `.disabled`.
+              - **Monitor de procesos**: muestra los procesos con mayor consumo de **CPU** y **RAM**, con opción de cierre normal o forzado.
+              - **Tareas rápidas de mantenimiento**: vaciar caché DNS, reconstruir Launch Services y reiniciar Quick Look.
+            - **Buscador de Duplicados (`Duplicados`)**: detecta copias exactas por contenido usando hash **SHA-256** (con pre-filtro por tamaño y hash parcial), etiqueta el original sugerido y permite seleccionar copias o moverlas de forma segura a la Papelera.
+            - Incluye `ROADMAP.md` actualizado hacia v1.3.
 
             ### Cómo actualizar
             Descarga `LimpiaMac-Universal.dmg` (o `.zip`) y reemplaza **LimpiaMac.app** en tu carpeta **Aplicaciones**.

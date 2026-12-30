@@ -9,6 +9,9 @@ Aplicación nativa para **macOS 13 Ventura o superior** (Universal: Apple Silico
 - **Registros y basura del sistema**: `~/Library/Logs`, informes de fallos (`CrashReporter`), adjuntos temporales de Mail, descargas incompletas (`.download`, `.part`, `.crdownload`) y estados guardados.
 - **Papelera**: inspección y vaciado de `~/.Trash`.
 - **Restos de desarrollador**: Xcode (`DerivedData`, cachés, `CoreSimulator`, `Archives` e `iOS DeviceSupport` desmarcados por defecto para revisión), Homebrew, npm, pnpm, Yarn, pip, CocoaPods, Gradle, Cargo y Go.
+- **Desinstalador de apps y archivos grandes**: inventario de apps con restos en `~/Library` y buscador de archivos pesados configurables (`50 MB` – `1 GB`).
+- **Rendimiento y mantenimiento (v1.2)**: gestor de `LaunchAgents` de usuario (activar/desactivar), monitor de procesos con mayor consumo de CPU/RAM y tareas rápidas (caché DNS, Launch Services y Quick Look).
+- **Buscador de duplicados (v1.2)**: detección exacta por contenido con hash **SHA-256** (pre-filtro por tamaño y hash parcial) y envío seguro a la Papelera.
 - **Ajustes y seguridad**:
   - Modo seguro por defecto: **Mover a la Papelera** (o eliminación permanente con confirmación).
   - **Lista de exclusiones** persistente.

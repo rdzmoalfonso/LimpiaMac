@@ -9,6 +9,8 @@ enum SidebarSection: String, Identifiable, CaseIterable {
     case developer
     case uninstaller
     case largeFiles
+    case performance
+    case duplicates
     case settings
 
     var id: String { rawValue }
@@ -22,6 +24,8 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .developer: return "Desarrollador"
         case .uninstaller: return "Aplicaciones"
         case .largeFiles: return "Archivos Grandes"
+        case .performance: return "Rendimiento"
+        case .duplicates: return "Duplicados"
         case .settings: return "Ajustes"
         }
     }
@@ -35,6 +39,8 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .developer: return "Desarrollador"
         case .uninstaller: return "Apps"
         case .largeFiles: return "Grandes"
+        case .performance: return "Rendimiento"
+        case .duplicates: return "Duplicados"
         case .settings: return "Ajustes"
         }
     }
@@ -48,6 +54,8 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .developer: return "hammer.fill"
         case .uninstaller: return "square.stack.3d.up.fill"
         case .largeFiles: return "externaldrive.badge.timemachine"
+        case .performance: return "speedometer"
+        case .duplicates: return "doc.on.doc.fill"
         case .settings: return "gearshape.fill"
         }
     }
@@ -58,7 +66,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .logsAndJunk: return .logsAndJunk
         case .trash: return .trash
         case .developer: return .developer
-        case .smartCare, .uninstaller, .largeFiles, .settings: return nil
+        case .smartCare, .uninstaller, .largeFiles, .performance, .duplicates, .settings: return nil
         }
     }
 }
@@ -222,6 +230,111 @@ struct LargeFileItem: Identifiable, Hashable {
             return "> 3 meses"
         }
         return nil
+    }
+}
+
+// MARK: - v1.2 Performance Models
+
+struct LaunchAgentItem: Identifiable, Hashable {
+    let id: String
+    let label: String
+    let programDescription: String
+    let plistURL: URL
+    let runAtLoad: Bool
+    let keepAlive: Bool
+    var isEnabled: Bool
+}
+
+struct ProcessUsageItem: Identifiable, Hashable {
+    let id: Int32
+    let pid: Int32
+    let name: String
+    let cpuPercent: Double
+    let memoryBytes: Int64
+    let memoryPercent: Double
+    let command: String
+}
+
+enum MaintenanceTaskKind: String, CaseIterable, Identifiable {
+    case flushDNS
+    case rebuildLaunchServices
+    case resetQuickLook
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .flushDNS:
+            return "Vaciar caché DNS"
+        case .rebuildLaunchServices:
+            return "Reconstruir Launch Services"
+        case .resetQuickLook:
+            return "Reiniciar Quick Look"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .flushDNS:
+            return "Limpia la resolución local de dominios para solucionar problemas de conexión o sitios desactualizados."
+        case .rebuildLaunchServices:
+            return "Refresca el registro de aplicaciones y asociaciones de archivo («Abrir con...» y duplicados en el menú)."
+        case .resetQuickLook:
+            return "Reinicia el servidor de vista previa rápida y reconstruye las miniaturas en Finder."
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .flushDNS: return "network"
+        case .rebuildLaunchServices: return "arrow.triangle.2.circlepath"
+        case .resetQuickLook: return "eye.fill"
+        }
+    }
+
+    var requiresAdmin: Bool {
+        switch self {
+        case .flushDNS: return true
+        case .rebuildLaunchServices, .resetQuickLook: return false
+        }
+    }
+}
+
+struct MaintenanceTaskResult: Identifiable, Hashable {
+    let id: String
+    let success: Bool
+    let message: String
+    let timestamp: Date
+}
+
+// MARK: - v1.2 Duplicates Models
+
+struct DuplicateFileItem: Identifiable, Hashable {
+    let id: String
+    let url: URL
+    let name: String
+    let folderLabel: String
+    let sizeBytes: Int64
+    let modifiedDate: Date?
+    var isSelected: Bool = false
+}
+
+struct DuplicateGroup: Identifiable, Hashable {
+    let id: String
+    let hash: String
+    let fileSizeBytes: Int64
+    var files: [DuplicateFileItem]
+
+    var reclaimableBytes: Int64 {
+        Int64(max(0, files.count - 1)) * fileSizeBytes
+    }
+
+    var selectedBytes: Int64 {
+        files.filter(\.isSelected).reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    var shortHash: String {
+        String(hash.prefix(12))
     }
 }
 
