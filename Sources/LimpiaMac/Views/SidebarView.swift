@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SidebarView: View {
     @EnvironmentObject private var viewModel: AppViewModel
+    @State private var hoveredSection: SidebarSection?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -144,6 +145,7 @@ struct SidebarView: View {
     @ViewBuilder
     private func sidebarRow(section: SidebarSection, badgeText: String?) -> some View {
         let isSelected = viewModel.selectedSection == section
+        let isHovered = hoveredSection == section
 
         Button {
             viewModel.selectedSection = section
@@ -151,12 +153,12 @@ struct SidebarView: View {
             HStack(spacing: 8) {
                 Image(systemName: section.iconName)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(isSelected ? .white : iconColor(for: section))
+                    .foregroundColor(isSelected ? .white : iconColor(for: section).opacity(isHovered ? 1.0 : 0.90))
                     .frame(width: 20)
 
                 Text(section.title)
                     .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium, design: .rounded))
-                    .foregroundColor(isSelected ? .white : AppTheme.primaryText.opacity(0.82))
+                    .foregroundColor(isSelected ? .white : AppTheme.primaryText.opacity(isHovered ? 1.0 : 0.80))
                     .lineLimit(1)
 
                 Spacer(minLength: 4)
@@ -164,12 +166,12 @@ struct SidebarView: View {
                 if let badgeText = badgeText {
                     Text(badgeText)
                         .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                        .foregroundColor(isSelected ? .white.opacity(0.95) : AppTheme.primaryText.opacity(0.82))
+                        .foregroundColor(isSelected ? .white.opacity(0.95) : AppTheme.primaryText.opacity(isHovered ? 0.95 : 0.80))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(
                             Capsule()
-                                .fill(isSelected ? Color.white.opacity(0.22) : AppTheme.subtleSurface)
+                                .fill(isSelected ? Color.white.opacity(0.22) : (isHovered ? AppTheme.cardHoverFill : AppTheme.subtleSurface))
                         )
                         .fixedSize()
                 }
@@ -178,12 +180,33 @@ struct SidebarView: View {
             .padding(.vertical, 7)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isSelected ? AnyShapeStyle(AppTheme.heroGradient) : AnyShapeStyle(Color.clear))
-                    .opacity(isSelected ? 0.90 : 1.0)
+                    .fill(
+                        isSelected
+                            ? AnyShapeStyle(AppTheme.heroGradient)
+                            : (isHovered ? AnyShapeStyle(AppTheme.cardHoverFill) : AnyShapeStyle(Color.clear))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(
+                                !isSelected && isHovered ? AppTheme.cardBorder : Color.clear,
+                                lineWidth: 1
+                            )
+                    )
+                    .opacity(isSelected ? (isHovered ? 1.0 : 0.90) : 1.0)
             )
+            .offset(x: !isSelected && isHovered ? 2 : 0)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.14)) {
+                if hovering {
+                    hoveredSection = section
+                } else if hoveredSection == section {
+                    hoveredSection = nil
+                }
+            }
+        }
     }
 
     private func iconColor(for section: SidebarSection) -> Color {

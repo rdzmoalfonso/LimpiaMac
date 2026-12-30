@@ -148,19 +148,32 @@ struct PrimaryGlowButtonStyle: ButtonStyle {
 
 struct SecondaryGlassButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
+        SecondaryGlassButtonBody(configuration: configuration)
+    }
+}
+
+private struct SecondaryGlassButtonBody: View {
+    let configuration: ButtonStyle.Configuration
+    @State private var isHovered = false
+
+    var body: some View {
         configuration.label
             .font(.system(size: 13, weight: .medium, design: .rounded))
-            .foregroundColor(AppTheme.primaryText.opacity(0.92))
+            .foregroundColor(AppTheme.primaryText.opacity(isHovered ? 1.0 : 0.90))
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .background(
                 Capsule(style: .continuous)
-                    .fill(configuration.isPressed ? AppTheme.cardHoverFill : AppTheme.subtleSurface)
+                    .fill(configuration.isPressed ? AppTheme.cardHoverFill : (isHovered ? AppTheme.cardHoverFill : AppTheme.subtleSurface))
                     .overlay(
                         Capsule(style: .continuous)
-                            .strokeBorder(AppTheme.cardBorder, lineWidth: 1)
+                            .strokeBorder(isHovered ? AppTheme.primaryText.opacity(0.22) : AppTheme.cardBorder, lineWidth: 1)
                     )
             )
             .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
+            .animation(.easeOut(duration: 0.14), value: isHovered)
+            .onHover { hovering in
+                isHovered = hovering
+            }
     }
 }
