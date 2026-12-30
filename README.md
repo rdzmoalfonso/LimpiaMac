@@ -38,3 +38,7 @@ chmod +x scripts/build_app.sh
 ```
 
 Generará `dist/LimpiaMac.app`, `dist/LimpiaMac-Universal.zip` y `dist/LimpiaMac-Universal.dmg`.
+
+## Licencia
+
+Este proyecto está licenciado bajo la **GNU General Public License v3.0 (GPL-3.0)**. Puedes usarlo, estudiarlo, modificarlo y redistribuirlo libremente, siempre que cualquier obra derivada se mantenga bajo la misma licencia de código abierto. Consulta el archivo [LICENSE](LICENSE) para ver el texto completo.
