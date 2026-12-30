@@ -84,8 +84,20 @@ cat > "$CONTENTS_DIR/Info.plist" <<EOF
 </plist>
 EOF
 
-echo "==> Firmando localmente (ad-hoc)..."
-codesign --force --deep --sign - "$APP_DIR"
+SIGNING_IDENTITY="${SIGNING_IDENTITY:-}"
+KEYCHAIN_PATH="${KEYCHAIN_PATH:-}"
+
+if [[ -n "$SIGNING_IDENTITY" ]]; then
+  echo "==> Firmando con certificado estable: $SIGNING_IDENTITY"
+  SIGN_ARGS=(--force --deep --timestamp=none --sign "$SIGNING_IDENTITY")
+  if [[ -n "$KEYCHAIN_PATH" ]]; then
+    SIGN_ARGS+=(--keychain "$KEYCHAIN_PATH")
+  fi
+  codesign "${SIGN_ARGS[@]}" "$APP_DIR"
+else
+  echo "==> Firmando localmente (ad-hoc). Configura MACOS_SIGNING_CERT_P12 para conservar permisos de privacidad entre versiones."
+  codesign --force --deep --sign - "$APP_DIR"
+fi
 codesign --verify --deep --strict "$APP_DIR"
 
 echo "==> Empaquetando ZIP..."

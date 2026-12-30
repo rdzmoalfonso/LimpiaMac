@@ -10,6 +10,7 @@ final class SettingsStore: ObservableObject {
         static let history = "limpiamac.cleanupHistory"
         static let minimumItemSizeBytes = "limpiamac.minimumItemSizeBytes"
         static let showMenuBarIcon = "limpiamac.showMenuBarIcon"
+        static let autoCheckUpdates = "limpiamac.autoCheckUpdates"
     }
 
     @Published var deleteMode: DeleteMode {
@@ -42,6 +43,12 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    @Published var autoCheckUpdates: Bool {
+        didSet {
+            defaults.set(autoCheckUpdates, forKey: Keys.autoCheckUpdates)
+        }
+    }
+
     init() {
         if let raw = defaults.string(forKey: Keys.deleteMode),
            let parsed = DeleteMode(rawValue: raw) {
@@ -59,6 +66,12 @@ final class SettingsStore: ObservableObject {
             self.showMenuBarIcon = true
         } else {
             self.showMenuBarIcon = defaults.bool(forKey: Keys.showMenuBarIcon)
+        }
+
+        if defaults.object(forKey: Keys.autoCheckUpdates) == nil {
+            self.autoCheckUpdates = true
+        } else {
+            self.autoCheckUpdates = defaults.bool(forKey: Keys.autoCheckUpdates)
         }
 
         if let data = defaults.data(forKey: Keys.history),

@@ -27,6 +27,87 @@ struct SettingsView: View {
                 }
                 .padding(.top, 18)
 
+                // Actualizaciones (v1.3)
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Label("Actualizaciones", systemImage: "arrow.down.circle.fill")
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundColor(.white)
+                        Spacer()
+                        Text(UpdaterService.currentDisplayLabel)
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.75))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                    }
+
+                    Toggle(isOn: $settings.autoCheckUpdates) {
+                        Text("Comprobar nuevas versiones automáticamente al abrir LimpiaMac")
+                            .font(.system(size: 12))
+                            .foregroundColor(AppTheme.mutedText)
+                    }
+                    .toggleStyle(.switch)
+
+                    if let status = viewModel.updateStatusMessage {
+                        HStack(spacing: 8) {
+                            Image(systemName: viewModel.updateHadError
+                                  ? "exclamationmark.triangle.fill"
+                                  : (viewModel.availableUpdate != nil ? "sparkles" : "checkmark.circle.fill"))
+                                .foregroundColor(viewModel.updateHadError
+                                                 ? Color(red: 1.0, green: 0.56, blue: 0.34)
+                                                 : (viewModel.availableUpdate != nil
+                                                    ? Color(red: 0.36, green: 0.80, blue: 1.0)
+                                                    : Color(red: 0.22, green: 0.88, blue: 0.62)))
+                            Text(status)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.white.opacity(0.92))
+                            Spacer()
+                        }
+                    }
+
+                    HStack(spacing: 10) {
+                        if viewModel.availableUpdate != nil {
+                            Button {
+                                viewModel.installAvailableUpdate()
+                            } label: {
+                                if viewModel.isInstallingUpdate {
+                                    HStack(spacing: 6) {
+                                        ProgressView().controlSize(.small)
+                                        Text("Instalando...")
+                                    }
+                                } else {
+                                    Label("Instalar y reiniciar", systemImage: "arrow.down.app.fill")
+                                }
+                            }
+                            .buttonStyle(PrimaryGlowButtonStyle(isDisabled: viewModel.isInstallingUpdate))
+                            .disabled(viewModel.isInstallingUpdate)
+
+                            Button("Ver en GitHub") {
+                                viewModel.openUpdatePage()
+                            }
+                            .buttonStyle(SecondaryGlassButtonStyle())
+                            .disabled(viewModel.isInstallingUpdate)
+                        } else {
+                            Button {
+                                viewModel.checkForUpdates(silent: false)
+                            } label: {
+                                if viewModel.isCheckingUpdates {
+                                    HStack(spacing: 6) {
+                                        ProgressView().controlSize(.small)
+                                        Text("Buscando...")
+                                    }
+                                } else {
+                                    Label("Buscar actualizaciones", systemImage: "arrow.clockwise")
+                                }
+                            }
+                            .buttonStyle(SecondaryGlassButtonStyle())
+                            .disabled(viewModel.isCheckingUpdates)
+                        }
+                    }
+                }
+                .glassCard()
+
                 // Menu Bar Monitor
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle(isOn: $settings.showMenuBarIcon) {

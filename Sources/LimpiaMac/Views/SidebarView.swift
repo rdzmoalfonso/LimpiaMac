@@ -70,7 +70,7 @@ struct SidebarView: View {
                     .padding(.top, 16)
                     .padding(.bottom, 4)
 
-                sidebarRow(section: .settings, badgeText: nil)
+                sidebarRow(section: .settings, badgeText: viewModel.availableUpdate != nil ? "Nueva" : nil)
             }
             .padding(.horizontal, 10)
 

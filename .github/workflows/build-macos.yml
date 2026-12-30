@@ -21,10 +21,50 @@ jobs:
           swift --version
           xcodebuild -version || true
 
+      - name: Importar certificado de firma (opcional)
+        env:
+          CERT_P12_B64: ${{ secrets.MACOS_SIGNING_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_SIGNING_CERT_PASSWORD }}
+          CERT_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+        run: |
+          if [[ -z "${CERT_P12_B64:-}" || -z "${CERT_PASSWORD:-}" ]]; then
+            echo "No se configuró MACOS_SIGNING_CERT_P12; se usará firma ad-hoc."
+            exit 0
+          fi
+          KEYCHAIN_PATH="$RUNNER_TEMP/limpiamac-build.keychain-db"
+          KEYCHAIN_PASS="$(openssl rand -hex 24)"
+          CERT_PATH="$RUNNER_TEMP/limpiamac-signing.p12"
+
+          printf '%s' "$CERT_P12_B64" | base64 --decode > "$CERT_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+
+          IDENTITY="${CERT_IDENTITY:-}"
+          if [[ -z "$IDENTITY" ]]; then
+            IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | awk -F'"' '/"/{print $2; exit}')"
+          fi
+          if [[ -z "$IDENTITY" ]]; then
+            IDENTITY="$(security find-identity -p codesigning "$KEYCHAIN_PATH" | awk '/1\)/{print $2; exit}')"
+          fi
+
+          if [[ -z "$IDENTITY" ]]; then
+            echo "ERROR: Se importó el certificado .p12 pero no se encontró una identidad de firma de código." >&2
+            exit 1
+          fi
+
+          echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
+          echo "SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          echo "Identidad lista para firmar: $IDENTITY"
+
       - name: Compilar LimpiaMac.app (Universal arm64 + x86_64)
         run: |
           chmod +x scripts/build_app.sh
-          VERSION="1.2.0" BUILD_NUMBER="${{ github.run_number }}" ./scripts/build_app.sh
+          VERSION="1.3.0" BUILD_NUMBER="${{ github.run_number }}" ./scripts/build_app.sh
 
       - name: Subir artefactos (.app.zip y .dmg)
         uses: actions/upload-artifact@v4
@@ -40,23 +80,26 @@ jobs:
         if: startsWith(github.ref, 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.${{ github.run_number }}
-          name: LimpiaMac v1.2.${{ github.run_number }} (Universal)
+          tag_name: v1.3.${{ github.run_number }}
+          name: LimpiaMac v1.3.${{ github.run_number }} (Universal)
           body: |
-            Compilación universal de **LimpiaMac v1.2** (Apple Silicon M1–M4 e Intel, macOS 13 Ventura o superior).
+            Compilación universal de **LimpiaMac v1.3** (Apple Silicon M1–M4 e Intel, macOS 13 Ventura o superior).
 
-            ### Novedades en v1.2
-            - **Rendimiento (`Rendimiento`)**:
-              - **Gestor de elementos de inicio (`LaunchAgents`)**: lista tus agentes de usuario en `~/Library/LaunchAgents` y permite activarlos/desactivarlos al instante con `launchctl` + `.disabled`.
-              - **Monitor de procesos**: muestra los procesos con mayor consumo de **CPU** y **RAM**, con opción de cierre normal o forzado.
-              - **Tareas rápidas de mantenimiento**: vaciar caché DNS, reconstruir Launch Services y reiniciar Quick Look.
-            - **Buscador de Duplicados (`Duplicados`)**: detecta copias exactas por contenido usando hash **SHA-256** (con pre-filtro por tamaño y hash parcial), etiqueta el original sugerido y permite seleccionar copias o moverlas de forma segura a la Papelera.
-            - **Restos de Apps Eliminadas (`Restos de Apps`)**: detecta datos huérfanos en `Application Support`, `Caches`, `Containers`, `Group Containers`, `Application Scripts`, `Saved Application State`, `Preferences`, `Logs`, `HTTPStorages`, `WebKit` y `LaunchAgents` de apps que ya borraste.
-            - **Limpieza automática del instalador**: al abrir LimpiaMac desde **Aplicaciones**, si encuentra `LimpiaMac*.dmg`/`.zip`/`.pkg` en Descargas o Escritorio, ofrece expulsar el disco montado y mover el instalador a la Papelera.
-            - Incluye `ROADMAP.md` actualizado hacia v1.3.
+            ### Novedades en v1.3
+            - **Actualizador integrado desde GitHub Releases**: comprueba si hay una versión nueva desde **Ajustes** (o automáticamente al abrir), descarga `LimpiaMac-Universal.zip`, verifica la firma, reemplaza la app y reinicia en un solo clic.
+            - **Firma estable con certificado `.p12` (opcional en CI)**: al configurar `MACOS_SIGNING_CERT_P12` y `MACOS_SIGNING_CERT_PASSWORD` en GitHub Secrets, todas las futuras builds conservan la misma identidad para que macOS **no reinicie los permisos de privacidad (TCC)**. Si no están configurados, usa firma *ad-hoc* como fallback.
+            - Incluye todas las funciones de v1.0–v1.2: Cuidado Inteligente, Desinstalador, Restos de Apps Eliminadas, Archivos Grandes, Duplicados SHA-256, Rendimiento y limpieza automática del instalador.
 
             ### Cómo actualizar
-            Descarga `LimpiaMac-Universal.dmg` (o `.zip`) y reemplaza **LimpiaMac.app** en tu carpeta **Aplicaciones**.
+            Desde **Ajustes → Actualizaciones**, o descarga `LimpiaMac-Universal.dmg` (o `.zip`) y reemplaza **LimpiaMac.app** en **Aplicaciones**.
           files: |
             dist/LimpiaMac-Universal.zip
             dist/LimpiaMac-Universal.dmg
+
+      - name: Limpiar keychain temporal
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/limpiamac-signing.p12"
+          if [[ -f "$RUNNER_TEMP/limpiamac-build.keychain-db" ]]; then
+            security delete-keychain "$RUNNER_TEMP/limpiamac-build.keychain-db" || true
+          fi

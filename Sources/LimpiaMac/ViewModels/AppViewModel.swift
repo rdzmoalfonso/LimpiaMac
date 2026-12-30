@@ -78,6 +78,14 @@ final class AppViewModel: ObservableObject {
     @Published var showInstallerCleanupAlert: Bool = false
     private var didCheckInstallers: Bool = false
 
+    // v1.3: GitHub Releases Updater state
+    @Published var availableUpdate: AppUpdateInfo?
+    @Published var isCheckingUpdates: Bool = false
+    @Published var isInstallingUpdate: Bool = false
+    @Published var updateStatusMessage: String?
+    @Published var updateHadError: Bool = false
+    private var didAutoCheckUpdates: Bool = false
+
     let settings: SettingsStore
     private let scanner = ScannerService()
     private let cleaner = CleanerService()
@@ -86,6 +94,7 @@ final class AppViewModel: ObservableObject {
     private let largeFilesService = LargeFilesService()
     private let performanceService = PerformanceService()
     private let duplicatesService = DuplicatesService()
+    private let updaterService = UpdaterService()
     private let monitor = SystemMonitorService()
     private var monitorTimer: Timer?
     private var menuBarController: MenuBarController?
@@ -785,6 +794,89 @@ final class AppViewModel: ObservableObject {
     func dismissInstallerCleanup() {
         InstallerCleanupService.markDismissed(pendingInstallerFiles)
         pendingInstallerFiles = []
+    }
+
+    // MARK: - v1.3 GitHub Releases Updater Actions
+
+    func autoCheckForUpdatesIfNeeded() {
+        guard settings.autoCheckUpdates, !didAutoCheckUpdates else { return }
+        didAutoCheckUpdates = true
+        Task {
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            self.checkForUpdates(silent: true)
+        }
+    }
+
+    func checkForUpdates(silent: Bool = false) {
+        guard !isCheckingUpdates && !isInstallingUpdate else { return }
+        isCheckingUpdates = true
+        if !silent {
+            updateStatusMessage = nil
+            updateHadError = false
+        }
+
+        Task {
+            let outcome = await updaterService.checkForUpdates()
+            self.isCheckingUpdates = false
+            switch outcome {
+            case .upToDate(let label):
+                self.availableUpdate = nil
+                if !silent {
+                    self.updateHadError = false
+                    self.updateStatusMessage = "Tienes la versión más reciente: \(label)."
+                }
+            case .updateAvailable(let info):
+                self.availableUpdate = info
+                self.updateHadError = false
+                self.updateStatusMessage = "Nueva versión disponible: \(info.tagName)."
+            case .failed(let message):
+                if !silent {
+                    self.updateHadError = true
+                    self.updateStatusMessage = message
+                }
+            }
+        }
+    }
+
+    func installAvailableUpdate() {
+        guard let update = availableUpdate, !isInstallingUpdate else { return }
+        guard let zipURL = update.zipAssetURL else {
+            NSWorkspace.shared.open(update.pageURL)
+            return
+        }
+
+        isInstallingUpdate = true
+        updateHadError = false
+        updateStatusMessage = "Descargando \(update.tagName)..."
+
+        Task {
+            let prep = await updaterService.downloadAndPrepareUpdate(zipURL: zipURL)
+            switch prep {
+            case .failure(let err):
+                self.isInstallingUpdate = false
+                self.updateHadError = true
+                self.updateStatusMessage = err.message
+            case .success(let payload):
+                let scheduled = UpdaterService.scheduleReplaceAndRelaunch(
+                    newAppURL: payload.appURL,
+                    tempRoot: payload.tempRoot
+                )
+                if scheduled {
+                    self.updateStatusMessage = "Instalando \(update.tagName) y reiniciando..."
+                    NSApp.terminate(nil)
+                } else {
+                    self.isInstallingUpdate = false
+                    self.updateHadError = true
+                    self.updateStatusMessage = "Para actualizar automáticamente, mueve LimpiaMac.app a la carpeta Aplicaciones."
+                    NSWorkspace.shared.open(update.pageURL)
+                }
+            }
+        }
+    }
+
+    func openUpdatePage() {
+        guard let url = availableUpdate?.pageURL else { return }
+        NSWorkspace.shared.open(url)
     }
 
     func resetToIdle() {

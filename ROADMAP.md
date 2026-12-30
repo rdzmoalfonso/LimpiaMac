@@ -22,14 +22,16 @@ Ruta oficial de evolución para **LimpiaMac** (macOS 13+, Universal Apple Silico
   - Métricas reales de **CPU**, **RAM** y **disco libre** junto al reloj.
   - Acciones rápidas: abrir LimpiaMac, iniciar análisis y salir.
 
-## 🚀 v1.2 — Rendimiento y Duplicados (Actual)
+## ✅ v1.2 — Rendimiento y Duplicados
 - Gestor de elementos de inicio (`LaunchAgents` de usuario) con opción de activar/desactivar.
 - Monitor de procesos con mayor consumo de CPU/RAM.
 - Tareas rápidas de mantenimiento (vaciar caché DNS, reconstruir Launch Services y Quick Look).
 - Buscador de archivos duplicados exactos mediante hash **SHA-256**.
 - **Restos de Apps Eliminadas (`Restos de Apps`)**: detecta datos huérfanos en `~/Library` (`Application Support`, `Caches`, `Containers`, `Group Containers`, `Application Scripts`, `Saved Application State`, `Preferences`, `Logs`, `HTTPStorages`, `WebKit` y `LaunchAgents`) comparando contra tus apps instaladas, extensiones y en ejecución.
+- **Limpieza automática del instalador**: ofrece expulsar el DMG montado y mover `LimpiaMac*.dmg`/`.zip`/`.pkg` a la Papelera tras instalar.
 
-## 🌟 v1.3 — Space Lens y Actualizaciones Automáticas
-- Mapa visual interactivo de disco (*Space Lens*) por carpetas ordenadas por tamaño.
-- Comprobador de nuevas versiones desde GitHub Releases dentro de la app.
-- Recordatorio opcional de limpieza semanal y soporte de tema automático claro/oscuro.
+## 🚀 v1.3 — Space Lens y Actualizaciones Automáticas (Actual)
+- ✅ Comprobador y actualizador automático desde GitHub Releases dentro de la app (`Ajustes → Actualizaciones`).
+- ✅ Soporte de firma estable con certificado `.p12` en CI (`MACOS_SIGNING_CERT_P12` + `MACOS_SIGNING_CERT_PASSWORD`) para conservar permisos de privacidad entre versiones.
+- 🔜 Mapa visual interactivo de disco (*Space Lens*) por carpetas ordenadas por tamaño.
+- 🔜 Recordatorio opcional de limpieza semanal y soporte de tema automático claro/oscuro.

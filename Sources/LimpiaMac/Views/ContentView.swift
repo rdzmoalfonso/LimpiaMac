@@ -64,6 +64,7 @@ struct ContentView: View {
         .onAppear {
             viewModel.refreshSystemStatus()
             viewModel.checkForDownloadedInstallersIfNeeded()
+            viewModel.autoCheckForUpdatesIfNeeded()
         }
         .alert("¿Mover instalador a la Papelera?", isPresented: $viewModel.showInstallerCleanupAlert) {
             Button("Ahora no", role: .cancel) {
