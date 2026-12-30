@@ -12,15 +12,15 @@ struct LimpiaMacApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup("LimpiaMac", id: "main") {
             ContentView()
                 .environmentObject(viewModel)
                 .environmentObject(settings)
-                .frame(minWidth: 960, minHeight: 640)
+                .frame(minWidth: 980, minHeight: 650)
                 .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1120, height: 720)
+        .defaultSize(width: 1140, height: 740)
         .commands {
             CommandGroup(after: .appInfo) {
                 Button("Analizar ahora") {
@@ -30,5 +30,17 @@ struct LimpiaMacApp: App {
                 .keyboardShortcut("r", modifiers: .command)
             }
         }
+
+        MenuBarExtra {
+            MenuBarView()
+                .environmentObject(viewModel)
+                .environmentObject(settings)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "sparkles")
+                Text(ByteFormat.string(from: viewModel.systemMetrics.diskFreeBytes))
+            }
+        }
+        .menuBarExtraStyle(.window)
     }
 }

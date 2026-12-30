@@ -43,6 +43,10 @@ struct ContentView: View {
                         CategoryDetailView(category: .trash)
                     case .developer:
                         CategoryDetailView(category: .developer)
+                    case .uninstaller:
+                        UninstallerView()
+                    case .largeFiles:
+                        LargeFilesView()
                     case .settings:
                         SettingsView()
                     }

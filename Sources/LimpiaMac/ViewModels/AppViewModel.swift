@@ -10,6 +10,7 @@ final class AppViewModel: ObservableObject {
 
     @Published var diskSnapshot: DiskUsageSnapshot = DiskInfoService.currentSnapshot()
     @Published var hasFullDiskAccess: Bool = DiskInfoService.hasFullDiskAccess()
+    @Published var systemMetrics: SystemMetricsSnapshot = SystemMetricsSnapshot()
 
     @Published var scanStatusMessage: String = "Listo para analizar tu Mac"
     @Published var scanProgress: Double = 0
@@ -18,15 +19,34 @@ final class AppViewModel: ObservableObject {
     @Published var cleanStatusMessage: String = ""
     @Published var cleanProgress: Double = 0
     @Published var lastSummary: CleanupSummary?
-
     @Published var showConfirmPermanentDelete: Bool = false
+
+    // v1.1: Uninstaller state
+    @Published var installedApps: [InstalledAppItem] = []
+    @Published var isScanningApps: Bool = false
+    @Published var appsScannedOnce: Bool = false
+    @Published var selectedAppID: String?
+    @Published var uninstallMessage: String?
+
+    // v1.1: Large Files state
+    @Published var largeFiles: [LargeFileItem] = []
+    @Published var isScanningLargeFiles: Bool = false
+    @Published var largeFilesScannedOnce: Bool = false
+    @Published var largeFileThresholdMB: Int = 100
+    @Published var largeFilesMessage: String?
 
     let settings: SettingsStore
     private let scanner = ScannerService()
     private let cleaner = CleanerService()
+    private let uninstaller = UninstallerService()
+    private let largeFilesService = LargeFilesService()
+    private let monitor = SystemMonitorService()
+    private var monitorTimer: Timer?
 
     init(settings: SettingsStore) {
         self.settings = settings
+        self.systemMetrics = monitor.sample()
+        startMetricsTimer()
     }
 
     // MARK: - Computed Metrics
@@ -41,6 +61,14 @@ final class AppViewModel: ObservableObject {
 
     var totalSelectedCount: Int {
         items.filter(\.isSelected).count
+    }
+
+    var largeFilesSelectedBytes: Int64 {
+        largeFiles.filter(\.isSelected).reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    var largeFilesSelectedCount: Int {
+        largeFiles.filter(\.isSelected).count
     }
 
     func items(for category: CleaningCategory) -> [CleanableItem] {
@@ -59,12 +87,29 @@ final class AppViewModel: ObservableObject {
         items(for: category).filter(\.isSelected).count
     }
 
-    // MARK: - Actions
+    // MARK: - System Metrics
 
     func refreshSystemStatus() {
         diskSnapshot = DiskInfoService.currentSnapshot()
         hasFullDiskAccess = DiskInfoService.hasFullDiskAccess()
+        systemMetrics = monitor.sample()
     }
+
+    private func startMetricsTimer() {
+        monitorTimer?.invalidate()
+        monitorTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self = self else { return }
+                self.systemMetrics = self.monitor.sample()
+                self.diskSnapshot = DiskUsageSnapshot(
+                    totalBytes: self.systemMetrics.diskTotalBytes,
+                    freeBytes: self.systemMetrics.diskFreeBytes
+                )
+            }
+        }
+    }
+
+    // MARK: - Smart Care Actions
 
     func startScan() {
         guard phase != .scanning && phase != .cleaning else { return }
@@ -98,7 +143,6 @@ final class AppViewModel: ObservableObject {
                 }
             }
 
-            // Brief pause so user sees 100% smoothly
             self.scanProgress = 1.0
             self.items = found
             self.scanStatusMessage = found.isEmpty
@@ -167,7 +211,7 @@ final class AppViewModel: ObservableObject {
                 cleanedIDs.contains(item.id) && !FileManager.default.fileExists(atPath: item.path.path)
             }
             self.lastSummary = summary
-            self.diskSnapshot = DiskInfoService.currentSnapshot()
+            self.refreshSystemStatus()
             self.settings.recordCleanup(
                 freedBytes: summary.freedBytes,
                 itemsCount: summary.cleanedItemsCount,
@@ -197,6 +241,105 @@ final class AppViewModel: ObservableObject {
     func excludeItem(_ item: CleanableItem) {
         settings.addExclusion(item.path.path)
         items.removeAll { $0.id == item.id }
+    }
+
+    // MARK: - v1.1 Uninstaller Actions
+
+    func scanInstalledApps() {
+        guard !isScanningApps else { return }
+        isScanningApps = true
+        uninstallMessage = nil
+        let excluded = settings.excludedPaths
+
+        Task {
+            let apps = await uninstaller.scanInstalledApps(excludedPaths: excluded)
+            self.installedApps = apps
+            self.appsScannedOnce = true
+            self.isScanningApps = false
+            if self.selectedAppID == nil || !apps.contains(where: { $0.id == self.selectedAppID }) {
+                self.selectedAppID = apps.first?.id
+            }
+        }
+    }
+
+    func toggleLeftover(appID: String, leftoverID: String) {
+        guard let appIdx = installedApps.firstIndex(where: { $0.id == appID }),
+              let leftIdx = installedApps[appIdx].leftovers.firstIndex(where: { $0.id == leftoverID }) else {
+            return
+        }
+        installedApps[appIdx].leftovers[leftIdx].isSelected.toggle()
+    }
+
+    func uninstallApp(id: String) {
+        guard let app = installedApps.first(where: { $0.id == id }) else { return }
+        Task {
+            let result = await uninstaller.uninstall(app: app)
+            self.refreshSystemStatus()
+            if result.removedCount > 0 {
+                self.settings.recordCleanup(
+                    freedBytes: result.freedBytes,
+                    itemsCount: result.removedCount,
+                    mode: .moveToTrash
+                )
+            }
+            if !FileManager.default.fileExists(atPath: app.appURL.path) {
+                self.installedApps.removeAll { $0.id == app.id }
+                if self.selectedAppID == app.id {
+                    self.selectedAppID = self.installedApps.first?.id
+                }
+            }
+            if result.failures.isEmpty {
+                self.uninstallMessage = "Se movió \(app.name) y sus restos a la Papelera (\(ByteFormat.string(from: result.freedBytes)))."
+            } else {
+                self.uninstallMessage = "No se pudieron mover algunos elementos: \(result.failures.joined(separator: "; "))"
+            }
+        }
+    }
+
+    // MARK: - v1.1 Large Files Actions
+
+    func scanLargeFiles() {
+        guard !isScanningLargeFiles else { return }
+        isScanningLargeFiles = true
+        largeFilesMessage = nil
+        let minBytes = Int64(largeFileThresholdMB) * 1024 * 1024
+        let excluded = settings.excludedPaths
+
+        Task {
+            let files = await largeFilesService.scan(minimumBytes: minBytes, excludedPaths: excluded)
+            self.largeFiles = files
+            self.largeFilesScannedOnce = true
+            self.isScanningLargeFiles = false
+        }
+    }
+
+    func toggleLargeFileSelection(id: String) {
+        guard let idx = largeFiles.firstIndex(where: { $0.id == id }) else { return }
+        largeFiles[idx].isSelected.toggle()
+    }
+
+    func moveSelectedLargeFilesToTrash() {
+        let targets = largeFiles.filter(\.isSelected)
+        guard !targets.isEmpty else { return }
+
+        Task {
+            let result = await largeFilesService.moveToTrash(items: targets)
+            let targetIDs = Set(targets.map(\.id))
+            self.largeFiles.removeAll { item in
+                targetIDs.contains(item.id) && !FileManager.default.fileExists(atPath: item.url.path)
+            }
+            self.refreshSystemStatus()
+            if result.removedCount > 0 {
+                self.settings.recordCleanup(
+                    freedBytes: result.freedBytes,
+                    itemsCount: result.removedCount,
+                    mode: .moveToTrash
+                )
+            }
+            self.largeFilesMessage = result.failures.isEmpty
+                ? "Se movieron \(result.removedCount) archivos a la Papelera (\(ByteFormat.string(from: result.freedBytes)))."
+                : "Algunos archivos no pudieron moverse: \(result.failures.count)."
+        }
     }
 
     func resetToIdle() {

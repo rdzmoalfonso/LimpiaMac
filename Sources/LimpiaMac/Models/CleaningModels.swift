@@ -7,6 +7,8 @@ enum SidebarSection: String, Identifiable, CaseIterable {
     case logsAndJunk
     case trash
     case developer
+    case uninstaller
+    case largeFiles
     case settings
 
     var id: String { rawValue }
@@ -18,6 +20,8 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .logsAndJunk: return "Registros y Basura"
         case .trash: return "Papelera"
         case .developer: return "Desarrollador"
+        case .uninstaller: return "Aplicaciones"
+        case .largeFiles: return "Archivos Grandes"
         case .settings: return "Ajustes"
         }
     }
@@ -29,6 +33,8 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .logsAndJunk: return "Registros"
         case .trash: return "Papelera"
         case .developer: return "Desarrollador"
+        case .uninstaller: return "Apps"
+        case .largeFiles: return "Grandes"
         case .settings: return "Ajustes"
         }
     }
@@ -40,6 +46,8 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .logsAndJunk: return "doc.text.magnifyingglass"
         case .trash: return "trash.fill"
         case .developer: return "hammer.fill"
+        case .uninstaller: return "square.stack.3d.up.fill"
+        case .largeFiles: return "externaldrive.badge.timemachine"
         case .settings: return "gearshape.fill"
         }
     }
@@ -50,7 +58,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .logsAndJunk: return .logsAndJunk
         case .trash: return .trash
         case .developer: return .developer
-        case .smartCare, .settings: return nil
+        case .smartCare, .uninstaller, .largeFiles, .settings: return nil
         }
     }
 }
@@ -146,6 +154,98 @@ struct CleanableItem: Identifiable, Hashable {
         self.isSelected = isSelected
     }
 }
+
+// MARK: - v1.1 Uninstaller Models
+
+struct AppLeftoverItem: Identifiable, Hashable {
+    let id: String
+    let url: URL
+    let kind: String
+    let sizeBytes: Int64
+    var isSelected: Bool
+
+    init(url: URL, kind: String, sizeBytes: Int64, isSelected: Bool = true) {
+        self.id = url.path
+        self.url = url
+        self.kind = kind
+        self.sizeBytes = sizeBytes
+        self.isSelected = isSelected
+    }
+}
+
+struct InstalledAppItem: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let bundleID: String
+    let version: String
+    let appURL: URL
+    let appSizeBytes: Int64
+    var leftovers: [AppLeftoverItem]
+    var removeBundle: Bool = true
+
+    var leftoversTotalBytes: Int64 {
+        leftovers.reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    var totalSizeBytes: Int64 {
+        appSizeBytes + leftoversTotalBytes
+    }
+
+    var selectedBytes: Int64 {
+        let base = removeBundle ? appSizeBytes : 0
+        let rest = leftovers.filter(\.isSelected).reduce(Int64(0)) { $0 + $1.sizeBytes }
+        return base + rest
+    }
+}
+
+// MARK: - v1.1 Large Files Models
+
+struct LargeFileItem: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let url: URL
+    let folderLabel: String
+    let sizeBytes: Int64
+    let modifiedDate: Date?
+    let fileExtension: String
+    var isSelected: Bool = false
+
+    var ageLabel: String? {
+        guard let date = modifiedDate else { return nil }
+        let days = Calendar.current.dateComponents([.day], from: date, to: Date()).day ?? 0
+        if days >= 365 {
+            let years = days / 365
+            return years == 1 ? "> 1 año" : "> \(years) años"
+        } else if days >= 180 {
+            return "> 6 meses"
+        } else if days >= 90 {
+            return "> 3 meses"
+        }
+        return nil
+    }
+}
+
+// MARK: - System Metrics for Menu Bar
+
+struct SystemMetricsSnapshot: Equatable {
+    var cpuUsagePercent: Double = 0
+    var memoryUsedBytes: Int64 = 0
+    var memoryTotalBytes: Int64 = 0
+    var diskFreeBytes: Int64 = 0
+    var diskTotalBytes: Int64 = 0
+
+    var memoryUsedFraction: Double {
+        guard memoryTotalBytes > 0 else { return 0 }
+        return min(1.0, max(0.0, Double(memoryUsedBytes) / Double(memoryTotalBytes)))
+    }
+
+    var diskUsedFraction: Double {
+        guard diskTotalBytes > 0 else { return 0 }
+        return min(1.0, max(0.0, Double(diskTotalBytes - diskFreeBytes) / Double(diskTotalBytes)))
+    }
+}
+
+// MARK: - Settings & Summary Models
 
 enum DeleteMode: String, CaseIterable, Identifiable, Codable {
     case moveToTrash

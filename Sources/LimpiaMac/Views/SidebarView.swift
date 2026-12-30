@@ -48,6 +48,17 @@ struct SidebarView: View {
                 sidebarRow(section: .trash, badgeText: badge(for: .trash))
                 sidebarRow(section: .developer, badgeText: badge(for: .developer))
 
+                Text("HERRAMIENTAS")
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(1.1)
+                    .foregroundColor(Color.white.opacity(0.42))
+                    .padding(.horizontal, 14)
+                    .padding(.top, 16)
+                    .padding(.bottom, 4)
+
+                sidebarRow(section: .uninstaller, badgeText: viewModel.appsScannedOnce ? "\(viewModel.installedApps.count)" : nil)
+                sidebarRow(section: .largeFiles, badgeText: viewModel.largeFilesScannedOnce && !viewModel.largeFiles.isEmpty ? "\(viewModel.largeFiles.count)" : nil)
+
                 Text("SISTEMA")
                     .font(.system(size: 10, weight: .semibold))
                     .tracking(1.1)
@@ -169,6 +180,8 @@ struct SidebarView: View {
         case .logsAndJunk: return Color(red: 0.34, green: 0.72, blue: 0.98)
         case .trash: return Color(red: 0.98, green: 0.56, blue: 0.32)
         case .developer: return Color(red: 0.24, green: 0.84, blue: 0.72)
+        case .uninstaller: return Color(red: 0.64, green: 0.44, blue: 0.98)
+        case .largeFiles: return Color(red: 0.98, green: 0.64, blue: 0.24)
         case .settings: return Color.white.opacity(0.65)
         }
     }

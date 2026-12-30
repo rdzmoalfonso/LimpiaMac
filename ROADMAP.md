@@ -1,0 +1,34 @@
+# Hoja de Ruta — LimpiaMac
+
+Ruta oficial de evolución para **LimpiaMac** (macOS 13+, Universal Apple Silicon + Intel, SwiftUI nativo sin dependencias).
+
+## ✅ v1.0 — Base de Limpieza Inteligente
+- **Cuidado Inteligente (`Smart Care`)**: escaneo paralelo en un clic con resumen visual y limpieza segura.
+- **Cachés**: `~/Library/Caches`, navegadores (Chrome, Firefox, Brave, Edge, Arc) y apps Electron.
+- **Registros y Basura**: `~/Library/Logs`, `CrashReporter`, adjuntos de Mail, descargas incompletas y estados guardados.
+- **Papelera**: vista previa y vaciado seguro de `~/.Trash`.
+- **Desarrollador**: Xcode (`DerivedData`, cachés, `CoreSimulator`, `Archives`, `iOS DeviceSupport`), Homebrew, npm, pnpm, Yarn, pip, CocoaPods, Gradle, Cargo y Go.
+- **Ajustes y Seguridad**: modo seguro (Mover a la Papelera), exclusiones persistentes, comprobación de Acceso total al disco e historial.
+
+## 🚀 v1.1 — Desinstalador, Archivos Grandes y Barra de Menú (Actual)
+- **Desinstalador de Apps (`Aplicaciones`)**:
+  - Inventario de apps en `/Applications` y `~/Applications` con icono nativo, versión y tamaño real.
+  - Detección automática de restos en `~/Library` (`Application Support`, `Caches`, `Preferences`, `Containers`, `Saved Application State`, `Logs`, `HTTPStorages`, `LaunchAgents`).
+  - Desinstalación limpia enviando la app y sus restos seleccionados a la Papelera.
+- **Archivos Grandes y Antiguos (`Archivos Grandes`)**:
+  - Escaneo configurable (`50 MB` – `1 GB`) en `~/Downloads`, `~/Documents`, `~/Desktop`, `~/Movies` y `~/Pictures`.
+  - Etiquetas de antigüedad (`> 6 meses`, `> 1 año`) y selección consciente (desmarcados por defecto para máxima seguridad).
+- **Monitor en Barra de Menú (`MenuBarExtra`)**:
+  - Métricas reales de **CPU**, **RAM** y **disco libre** junto al reloj.
+  - Acciones rápidas: abrir LimpiaMac, iniciar análisis y salir.
+
+## 🔜 v1.2 — Rendimiento y Duplicados
+- Gestor de elementos de inicio (`LaunchAgents` de usuario) con opción de activar/desactivar.
+- Monitor de procesos con mayor consumo de CPU/RAM.
+- Tareas rápidas de mantenimiento (vaciar caché DNS, reconstruir Launch Services y Quick Look).
+- Buscador de archivos duplicados exactos mediante hash **SHA-256**.
+
+## 🌟 v1.3 — Space Lens y Actualizaciones Automáticas
+- Mapa visual interactivo de disco (*Space Lens*) por carpetas ordenadas por tamaño.
+- Comprobador de nuevas versiones desde GitHub Releases dentro de la app.
+- Recordatorio opcional de limpieza semanal y soporte de tema automático claro/oscuro.
