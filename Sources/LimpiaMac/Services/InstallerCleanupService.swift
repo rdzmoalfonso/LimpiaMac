@@ -13,15 +13,15 @@ enum InstallerCleanupService {
     private static let dismissedKey = "limpiamac.dismissedInstallers"
 
     static var isInstalledInApplications: Bool {
-        let appPath = Bundle.main.bundleURL.standardizedFileURL.path
+        let appPath = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL.path
         let homeApps = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Applications", isDirectory: true)
-            .standardizedFileURL.path
+            .resolvingSymlinksInPath().standardizedFileURL.path
         return appPath.hasPrefix("/Applications/") || appPath.hasPrefix(homeApps + "/")
     }
 
-    static func findPendingInstallers() -> [DownloadedInstallerItem] {
-        guard isInstalledInApplications else { return [] }
+    static func findPendingInstallers() -> (items: [DownloadedInstallerItem], hadReadableDirectory: Bool) {
+        guard isInstalledInApplications else { return ([], true) }
 
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser
@@ -40,16 +40,18 @@ enum InstallerCleanupService {
         ]
 
         var found: [DownloadedInstallerItem] = []
+        var hadReadableDirectory = false
 
         for dir in searchDirs {
-            guard fm.fileExists(atPath: dir.path),
-                  let entries = try? fm.contentsOfDirectory(
-                    at: dir,
-                    includingPropertiesForKeys: Array(keys),
-                    options: [.skipsHiddenFiles]
-                  ) else {
+            guard fm.fileExists(atPath: dir.path) else { continue }
+            guard let entries = try? fm.contentsOfDirectory(
+                at: dir,
+                includingPropertiesForKeys: Array(keys),
+                options: [.skipsHiddenFiles]
+            ) else {
                 continue
             }
+            hadReadableDirectory = true
 
             for url in entries {
                 let name = url.lastPathComponent
@@ -83,7 +85,8 @@ enum InstallerCleanupService {
             }
         }
 
-        return found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        let sorted = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        return (sorted, hadReadableDirectory)
     }
 
     static func markDismissed(_ items: [DownloadedInstallerItem]) {

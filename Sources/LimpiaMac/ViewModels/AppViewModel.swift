@@ -75,7 +75,6 @@ final class AppViewModel: ObservableObject {
 
     // Post-install installer cleanup prompt
     @Published var pendingInstallerFiles: [DownloadedInstallerItem] = []
-    @Published var showInstallerCleanupAlert: Bool = false
     private var didCheckInstallers: Bool = false
 
     // v1.3: GitHub Releases Updater state
@@ -760,15 +759,46 @@ final class AppViewModel: ObservableObject {
 
     func checkForDownloadedInstallersIfNeeded() {
         guard !didCheckInstallers else { return }
-        didCheckInstallers = true
 
         Task {
-            // Brief delay so the main window renders smoothly before presenting the prompt
-            try? await Task.sleep(nanoseconds: 900_000_000)
-            let found = InstallerCleanupService.findPendingInstallers()
-            guard !found.isEmpty else { return }
-            self.pendingInstallerFiles = found
-            self.showInstallerCleanupAlert = true
+            // Brief delay so the main window is attached and rendered before presenting the prompt
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            let scan = InstallerCleanupService.findPendingInstallers()
+            guard scan.hadReadableDirectory else {
+                // Downloads/Desktop permission wasn't granted yet; retry next time the app becomes active
+                return
+            }
+            self.didCheckInstallers = true
+            guard !scan.items.isEmpty else { return }
+            self.pendingInstallerFiles = scan.items
+            self.presentNativeInstallerCleanupAlert(items: scan.items)
+        }
+    }
+
+    private func presentNativeInstallerCleanupAlert(items: [DownloadedInstallerItem]) {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = items.count == 1
+            ? "¿Mover instalador a la Papelera?"
+            : "¿Mover instaladores a la Papelera?"
+        alert.informativeText = installerCleanupAlertMessage
+        alert.addButton(withTitle: "Mover a la Papelera")
+        alert.addButton(withTitle: "Ahora no")
+
+        let handleResponse: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            guard let self = self else { return }
+            if response == .alertFirstButtonReturn {
+                self.movePendingInstallersToTrash()
+            } else {
+                self.dismissInstallerCleanup()
+            }
+        }
+
+        if let window = NSApp.mainWindow ?? NSApp.windows.first(where: { $0.isVisible }) {
+            alert.beginSheetModal(for: window, completionHandler: handleResponse)
+        } else {
+            let response = alert.runModal()
+            handleResponse(response)
         }
     }
 

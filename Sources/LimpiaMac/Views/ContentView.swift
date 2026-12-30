@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct ContentView: View {
     @EnvironmentObject private var viewModel: AppViewModel
@@ -69,15 +70,8 @@ struct ContentView: View {
             viewModel.checkForDownloadedInstallersIfNeeded()
             viewModel.autoCheckForUpdatesIfNeeded()
         }
-        .alert("¿Mover instalador a la Papelera?", isPresented: $viewModel.showInstallerCleanupAlert) {
-            Button("Ahora no", role: .cancel) {
-                viewModel.dismissInstallerCleanup()
-            }
-            Button("Mover a la Papelera") {
-                viewModel.movePendingInstallersToTrash()
-            }
-        } message: {
-            Text(viewModel.installerCleanupAlertMessage)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            viewModel.checkForDownloadedInstallersIfNeeded()
         }
         .alert("¿Eliminar permanentemente?", isPresented: $viewModel.showConfirmPermanentDelete) {
             Button("Cancelar", role: .cancel) {
