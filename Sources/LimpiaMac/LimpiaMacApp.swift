@@ -31,7 +31,7 @@ struct LimpiaMacApp: App {
             }
         }
 
-        MenuBarExtra {
+        MenuBarExtra(isInserted: $settings.showMenuBarIcon) {
             MenuBarView()
                 .environmentObject(viewModel)
                 .environmentObject(settings)

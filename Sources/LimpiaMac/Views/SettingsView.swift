@@ -27,6 +27,22 @@ struct SettingsView: View {
                 }
                 .padding(.top, 18)
 
+                // Menu Bar Monitor
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle(isOn: $settings.showMenuBarIcon) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label("Mostrar monitor en la barra de menú", systemImage: "menubar.rectangle")
+                                .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                                .foregroundColor(.white)
+                            Text("Muestra CPU, RAM y espacio libre junto al reloj. Puedes ocultarlo desde aquí o desde el mismo icono.")
+                                .font(.system(size: 11.5))
+                                .foregroundColor(AppTheme.mutedText)
+                        }
+                    }
+                    .toggleStyle(.switch)
+                }
+                .glassCard()
+
                 // Delete Mode
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Modo de eliminación", systemImage: "shield.lefthalf.filled")

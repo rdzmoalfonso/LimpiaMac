@@ -9,6 +9,7 @@ final class SettingsStore: ObservableObject {
         static let excludedPaths = "limpiamac.excludedPaths"
         static let history = "limpiamac.cleanupHistory"
         static let minimumItemSizeBytes = "limpiamac.minimumItemSizeBytes"
+        static let showMenuBarIcon = "limpiamac.showMenuBarIcon"
     }
 
     @Published var deleteMode: DeleteMode {
@@ -35,6 +36,12 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    @Published var showMenuBarIcon: Bool {
+        didSet {
+            defaults.set(showMenuBarIcon, forKey: Keys.showMenuBarIcon)
+        }
+    }
+
     init() {
         if let raw = defaults.string(forKey: Keys.deleteMode),
            let parsed = DeleteMode(rawValue: raw) {
@@ -47,6 +54,12 @@ final class SettingsStore: ObservableObject {
 
         let storedMin = defaults.object(forKey: Keys.minimumItemSizeBytes) as? Int64
         self.minimumItemSizeBytes = storedMin ?? (1024 * 64) // 64 KB default threshold to avoid noise
+
+        if defaults.object(forKey: Keys.showMenuBarIcon) == nil {
+            self.showMenuBarIcon = true
+        } else {
+            self.showMenuBarIcon = defaults.bool(forKey: Keys.showMenuBarIcon)
+        }
 
         if let data = defaults.data(forKey: Keys.history),
            let decoded = try? JSONDecoder().decode([CleanupHistoryEntry].self, from: data) {
