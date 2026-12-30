@@ -1,0 +1,37 @@
+# LimpiaMac
+
+Aplicación nativa para **macOS 13 Ventura o superior** (Universal: Apple Silicon M1–M4 e Intel), desarrollada en **SwiftUI** sin dependencias externas, inspirada en el flujo de limpieza de CleanMyMac.
+
+## Qué incluye
+
+- **Cuidado Inteligente (`Smart Care`)**: escaneo paralelo en un clic de todas las categorías con resumen visual y limpieza segura.
+- **Cachés de apps y navegadores**: `~/Library/Caches`, cachés de Chrome, Firefox, Brave, Edge y Arc, además de cachés temporales de apps Electron (`Cache`, `Code Cache`, `GPUCache`). *Nunca toca contraseñas, marcadores ni historial.*
+- **Registros y basura del sistema**: `~/Library/Logs`, informes de fallos (`CrashReporter`), adjuntos temporales de Mail, descargas incompletas (`.download`, `.part`, `.crdownload`) y estados guardados.
+- **Papelera**: inspección y vaciado de `~/.Trash`.
+- **Restos de desarrollador**: Xcode (`DerivedData`, cachés, `CoreSimulator`, `Archives` e `iOS DeviceSupport` desmarcados por defecto para revisión), Homebrew, npm, pnpm, Yarn, pip, CocoaPods, Gradle, Cargo y Go.
+- **Ajustes y seguridad**:
+  - Modo seguro por defecto: **Mover a la Papelera** (o eliminación permanente con confirmación).
+  - **Lista de exclusiones** persistente.
+  - **Acceso total al disco** con enlace directo a Ajustes del Sistema.
+  - **Historial de limpiezas** acumulado.
+
+## Cómo instalar en tus Macs
+
+1. Ve a la pestaña **Releases** de este repositorio y descarga `LimpiaMac-Universal.dmg` (o `LimpiaMac-Universal.zip`).
+2. Arrastra **LimpiaMac.app** a **Aplicaciones**.
+3. Como es una compilación personal sin notarización de Apple Developer ID, la primera vez ábrela con **clic derecho → Abrir**, o ejecuta en Terminal:
+   ```bash
+   xattr -cr /Applications/LimpiaMac.app
+   ```
+4. (Recomendado) Activa **LimpiaMac** en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco** para poder analizar y vaciar la Papelera sin restricciones.
+
+## Compilar localmente en un Mac
+
+Si alguna vez quieres compilarla en tu propio Mac (requiere Command Line Tools o Xcode):
+
+```bash
+chmod +x scripts/build_app.sh
+./scripts/build_app.sh
+```
+
+Generará `dist/LimpiaMac.app`, `dist/LimpiaMac-Universal.zip` y `dist/LimpiaMac-Universal.dmg`.

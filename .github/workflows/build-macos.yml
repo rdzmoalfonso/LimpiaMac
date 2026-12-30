@@ -1,0 +1,59 @@
+name: Compilar LimpiaMac (macOS Universal)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@v4
+
+      - name: Verificar Swift y Xcode
+        run: |
+          swift --version
+          xcodebuild -version || true
+
+      - name: Compilar LimpiaMac.app (Universal arm64 + x86_64)
+        run: |
+          chmod +x scripts/build_app.sh
+          VERSION="1.0.0" BUILD_NUMBER="${{ github.run_number }}" ./scripts/build_app.sh
+
+      - name: Subir artefactos (.app.zip y .dmg)
+        uses: actions/upload-artifact@v4
+        with:
+          name: LimpiaMac-Universal
+          path: |
+            dist/LimpiaMac-Universal.zip
+            dist/LimpiaMac-Universal.dmg
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publicar Release descargable
+        if: startsWith(github.ref, 'refs/heads/main')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: LimpiaMac v1.0.${{ github.run_number }} (Universal)
+          body: |
+            Compilación universal de **LimpiaMac** (Apple Silicon M1–M4 e Intel, macOS 13 Ventura o superior).
+
+            ### Cómo instalar en tu Mac
+            1. Descarga `LimpiaMac-Universal.dmg` (o `LimpiaMac-Universal.zip`).
+            2. Arrastra **LimpiaMac.app** a la carpeta **Aplicaciones**.
+            3. Como la app no está notarizada por Apple (requiere cuenta de desarrollador de pago), la primera vez que la abras:
+               - Haz **clic derecho → Abrir → Abrir**, o ejecuta en Terminal:
+                 ```bash
+                 xattr -cr /Applications/LimpiaMac.app
+                 ```
+            4. (Opcional pero recomendado) En **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco**, activa **LimpiaMac** para poder analizar y vaciar también la Papelera y cachés protegidas.
+          files: |
+            dist/LimpiaMac-Universal.zip
+            dist/LimpiaMac-Universal.dmg
