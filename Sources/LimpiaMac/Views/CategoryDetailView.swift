@@ -110,6 +110,7 @@ struct CategoryDetailView: View {
                         Text("Nombre A–Z").tag(false)
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
                     .frame(width: 210)
                 }
                 .padding(.horizontal, 28)

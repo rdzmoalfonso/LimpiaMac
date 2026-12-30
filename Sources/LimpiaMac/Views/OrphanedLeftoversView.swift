@@ -77,6 +77,7 @@ struct OrphanedLeftoversView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .frame(width: 300)
 
                 if viewModel.orphanedScannedOnce && !viewModel.orphanedGroups.isEmpty {

@@ -40,6 +40,7 @@ struct SettingsView: View {
                             }
                         }
                         .pickerStyle(.segmented)
+                        .labelsHidden()
                         .frame(width: 250)
                     }
                     Text("Automático sigue el tema claro u oscuro configurado en macOS.")

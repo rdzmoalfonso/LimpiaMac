@@ -69,6 +69,7 @@ struct LargeFilesView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .frame(width: 300)
 
                 if viewModel.largeFilesScannedOnce {

@@ -66,6 +66,7 @@ struct DuplicatesView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .frame(width: 340)
 
                 Spacer()

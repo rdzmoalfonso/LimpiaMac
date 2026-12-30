@@ -94,6 +94,7 @@ struct PerformanceView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .frame(width: 340)
 
                 Spacer()
@@ -109,6 +110,7 @@ struct PerformanceView: View {
                             }
                         }
                         .pickerStyle(.segmented)
+                        .labelsHidden()
                         .frame(width: 120)
                     }
                 }
