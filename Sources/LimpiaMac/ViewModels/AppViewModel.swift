@@ -679,6 +679,17 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func selectAllOrphaned(groupIDs: Set<String>? = nil) {
+        for gIdx in orphanedGroups.indices {
+            if let ids = groupIDs, !ids.contains(orphanedGroups[gIdx].id) {
+                continue
+            }
+            for iIdx in orphanedGroups[gIdx].items.indices {
+                orphanedGroups[gIdx].items[iIdx].isSelected = true
+            }
+        }
+    }
+
     func selectAllOrphanedHighConfidence() {
         for gIdx in orphanedGroups.indices {
             for iIdx in orphanedGroups[gIdx].items.indices {
@@ -734,7 +745,8 @@ final class AppViewModel: ObservableObject {
                 self.orphanedHadFailures = false
                 self.orphanedNeedsPermissions = false
                 let adminNote = result.usedAdminElevation ? " (con autorización de administrador)" : ""
-                self.orphanedMessage = "Se movieron \(result.removedCount) restos a la Papelera (\(ByteFormat.string(from: result.freedBytes)))\(adminNote)."
+                let label = result.removedCount == 1 ? "Se movió 1 resto" : "Se movieron \(result.removedCount) restos"
+                self.orphanedMessage = "\(label) a la Papelera (\(ByteFormat.string(from: result.freedBytes)))\(adminNote)."
             } else {
                 self.orphanedHadFailures = true
                 self.orphanedNeedsPermissions = result.needsPrivacyPermission

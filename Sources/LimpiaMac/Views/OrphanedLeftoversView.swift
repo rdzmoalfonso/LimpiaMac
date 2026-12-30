@@ -96,9 +96,25 @@ struct OrphanedLeftoversView: View {
                 }
 
                 Spacer()
+            }
+            .padding(.horizontal, 28)
+            .padding(.bottom, viewModel.orphanedScannedOnce && !viewModel.orphanedGroups.isEmpty ? 8 : 12)
 
-                if viewModel.orphanedScannedOnce && !viewModel.orphanedGroups.isEmpty {
-                    Button("Marcar alta confianza") {
+            if viewModel.orphanedScannedOnce && !viewModel.orphanedGroups.isEmpty {
+                HStack(spacing: 8) {
+                    Text("\(filteredGroups.count) apps detectadas")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundColor(AppTheme.mutedText)
+
+                    Spacer()
+
+                    Button("Seleccionar todos") {
+                        let visibleIDs = Set(filteredGroups.map(\.id))
+                        viewModel.selectAllOrphaned(groupIDs: searchText.trimmingCharacters(in: .whitespaces).isEmpty ? nil : visibleIDs)
+                    }
+                    .buttonStyle(SecondaryGlassButtonStyle())
+
+                    Button("Alta confianza") {
                         viewModel.selectAllOrphanedHighConfidence()
                     }
                     .buttonStyle(SecondaryGlassButtonStyle())
@@ -108,9 +124,9 @@ struct OrphanedLeftoversView: View {
                     }
                     .buttonStyle(SecondaryGlassButtonStyle())
                 }
+                .padding(.horizontal, 28)
+                .padding(.bottom, 12)
             }
-            .padding(.horizontal, 28)
-            .padding(.bottom, 12)
 
             if let msg = viewModel.orphanedMessage {
                 HStack(spacing: 10) {
