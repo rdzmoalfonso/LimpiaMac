@@ -51,6 +51,7 @@ jobs:
               - **Monitor de procesos**: muestra los procesos con mayor consumo de **CPU** y **RAM**, con opción de cierre normal o forzado.
               - **Tareas rápidas de mantenimiento**: vaciar caché DNS, reconstruir Launch Services y reiniciar Quick Look.
             - **Buscador de Duplicados (`Duplicados`)**: detecta copias exactas por contenido usando hash **SHA-256** (con pre-filtro por tamaño y hash parcial), etiqueta el original sugerido y permite seleccionar copias o moverlas de forma segura a la Papelera.
+            - **Restos de Apps Eliminadas (`Restos de Apps`)**: detecta datos huérfanos en `Application Support`, `Caches`, `Containers`, `Group Containers`, `Application Scripts`, `Saved Application State`, `Preferences`, `Logs`, `HTTPStorages`, `WebKit` y `LaunchAgents` de apps que ya borraste.
             - Incluye `ROADMAP.md` actualizado hacia v1.3.
 
             ### Cómo actualizar

@@ -62,10 +62,22 @@ final class AppViewModel: ObservableObject {
     @Published var duplicateScanStatus: String = "Listo para buscar archivos duplicados"
     @Published var duplicatesMessage: String?
 
+    // Orphaned App Leftovers state
+    @Published var orphanedGroups: [OrphanedAppGroup] = []
+    @Published var isScanningOrphaned: Bool = false
+    @Published var orphanedScannedOnce: Bool = false
+    @Published var orphanedMinSizeMB: Int = 1 // 1 MB default to cut plist noise
+    @Published var orphanedScanProgress: Double = 0
+    @Published var orphanedScanStatus: String = "Listo para buscar restos de apps eliminadas"
+    @Published var orphanedMessage: String?
+    @Published var orphanedHadFailures: Bool = false
+    @Published var orphanedNeedsPermissions: Bool = false
+
     let settings: SettingsStore
     private let scanner = ScannerService()
     private let cleaner = CleanerService()
     private let uninstaller = UninstallerService()
+    private let orphanedService = OrphanedLeftoversService()
     private let largeFilesService = LargeFilesService()
     private let performanceService = PerformanceService()
     private let duplicatesService = DuplicatesService()
@@ -580,6 +592,144 @@ final class AppViewModel: ObservableObject {
             self.duplicatesMessage = result.failures.isEmpty
                 ? "Se movieron \(result.removedCount) duplicados a la Papelera (\(ByteFormat.string(from: result.freedBytes)))."
                 : "Se movieron \(result.removedCount) archivos; \(result.failures.count) no pudieron moverse."
+        }
+    }
+
+    // MARK: - Orphaned App Leftovers Actions
+
+    var orphanedTotalBytes: Int64 {
+        orphanedGroups.reduce(0) { $0 + $1.totalSizeBytes }
+    }
+
+    var orphanedSelectedBytes: Int64 {
+        orphanedGroups.reduce(0) { $0 + $1.selectedBytes }
+    }
+
+    var orphanedSelectedCount: Int {
+        orphanedGroups.reduce(0) { acc, group in
+            acc + group.items.filter(\.isSelected).count
+        }
+    }
+
+    func scanOrphanedLeftovers() {
+        guard !isScanningOrphaned else { return }
+        isScanningOrphaned = true
+        orphanedMessage = nil
+        orphanedHadFailures = false
+        orphanedNeedsPermissions = false
+        orphanedScanProgress = 0.05
+        orphanedScanStatus = "Preparando análisis de restos huérfanos..."
+
+        let minBytes = Int64(orphanedMinSizeMB) * 1024 * 1024
+        let excluded = settings.excludedPaths
+        let runningApps = NSWorkspace.shared.runningApplications
+        let runningBundleIDs = runningApps.compactMap(\.bundleIdentifier)
+        let runningAppNames = runningApps.compactMap(\.localizedName)
+
+        Task {
+            let groups = await orphanedService.scan(
+                minimumBytes: minBytes,
+                excludedPaths: excluded,
+                runningBundleIDs: runningBundleIDs,
+                runningAppNames: runningAppNames
+            ) { [weak self] update in
+                Task { @MainActor in
+                    guard let self = self else { return }
+                    self.orphanedScanStatus = update.message
+                    self.orphanedScanProgress = max(self.orphanedScanProgress, update.fraction)
+                }
+            }
+
+            self.orphanedGroups = groups
+            self.orphanedScannedOnce = true
+            self.isScanningOrphaned = false
+            self.orphanedScanProgress = 1.0
+            self.orphanedScanStatus = groups.isEmpty
+                ? "No se encontraron restos de aplicaciones eliminadas"
+                : "Se encontraron \(ByteFormat.string(from: self.orphanedTotalBytes)) en \(groups.count) apps"
+        }
+    }
+
+    func toggleOrphanedItem(groupID: String, itemID: String) {
+        guard let gIdx = orphanedGroups.firstIndex(where: { $0.id == groupID }),
+              let iIdx = orphanedGroups[gIdx].items.firstIndex(where: { $0.id == itemID }) else {
+            return
+        }
+        orphanedGroups[gIdx].items[iIdx].isSelected.toggle()
+    }
+
+    func toggleOrphanedGroup(groupID: String) {
+        guard let gIdx = orphanedGroups.firstIndex(where: { $0.id == groupID }) else { return }
+        let targetState = !orphanedGroups[gIdx].allSelected
+        for iIdx in orphanedGroups[gIdx].items.indices {
+            orphanedGroups[gIdx].items[iIdx].isSelected = targetState
+        }
+    }
+
+    func selectAllOrphanedHighConfidence() {
+        for gIdx in orphanedGroups.indices {
+            for iIdx in orphanedGroups[gIdx].items.indices {
+                if orphanedGroups[gIdx].items[iIdx].isHighConfidence {
+                    orphanedGroups[gIdx].items[iIdx].isSelected = true
+                }
+            }
+        }
+    }
+
+    func clearOrphanedSelection() {
+        for gIdx in orphanedGroups.indices {
+            for iIdx in orphanedGroups[gIdx].items.indices {
+                orphanedGroups[gIdx].items[iIdx].isSelected = false
+            }
+        }
+    }
+
+    func excludeOrphanedItem(groupID: String, item: OrphanedLeftoverItem) {
+        settings.addExclusion(item.url.path)
+        guard let gIdx = orphanedGroups.firstIndex(where: { $0.id == groupID }) else { return }
+        orphanedGroups[gIdx].items.removeAll { $0.id == item.id }
+        if orphanedGroups[gIdx].items.isEmpty {
+            orphanedGroups.remove(at: gIdx)
+        }
+    }
+
+    func moveSelectedOrphanedToTrash() {
+        let targets = orphanedGroups.flatMap { $0.items.filter(\.isSelected) }
+        guard !targets.isEmpty else { return }
+
+        Task {
+            let result = await orphanedService.moveToTrash(items: targets)
+            let targetIDs = Set(targets.map(\.id))
+
+            for gIdx in self.orphanedGroups.indices {
+                self.orphanedGroups[gIdx].items.removeAll { item in
+                    targetIDs.contains(item.id) && !FileManager.default.fileExists(atPath: item.url.path)
+                }
+            }
+            self.orphanedGroups.removeAll { $0.items.isEmpty }
+
+            self.refreshSystemStatus()
+            if result.removedCount > 0 {
+                self.settings.recordCleanup(
+                    freedBytes: result.freedBytes,
+                    itemsCount: result.removedCount,
+                    mode: .moveToTrash
+                )
+            }
+
+            if result.failures.isEmpty {
+                self.orphanedHadFailures = false
+                self.orphanedNeedsPermissions = false
+                let adminNote = result.usedAdminElevation ? " (con autorización de administrador)" : ""
+                self.orphanedMessage = "Se movieron \(result.removedCount) restos a la Papelera (\(ByteFormat.string(from: result.freedBytes)))\(adminNote)."
+            } else {
+                self.orphanedHadFailures = true
+                self.orphanedNeedsPermissions = result.needsPrivacyPermission
+                let prefix = result.removedCount > 0
+                    ? "Se movieron \(result.removedCount) elementos, pero algunos quedaron protegidos: "
+                    : "No se pudieron mover algunos elementos: "
+                self.orphanedMessage = prefix + result.failures.joined(separator: "; ")
+            }
         }
     }
 

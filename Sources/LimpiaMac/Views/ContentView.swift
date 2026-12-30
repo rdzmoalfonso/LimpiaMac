@@ -45,6 +45,8 @@ struct ContentView: View {
                         CategoryDetailView(category: .developer)
                     case .uninstaller:
                         UninstallerView()
+                    case .orphanedLeftovers:
+                        OrphanedLeftoversView()
                     case .largeFiles:
                         LargeFilesView()
                     case .performance:

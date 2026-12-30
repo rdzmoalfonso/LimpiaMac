@@ -57,6 +57,7 @@ struct SidebarView: View {
                     .padding(.bottom, 4)
 
                 sidebarRow(section: .uninstaller, badgeText: viewModel.appsScannedOnce ? "\(viewModel.installedApps.count)" : nil)
+                sidebarRow(section: .orphanedLeftovers, badgeText: viewModel.orphanedScannedOnce && viewModel.orphanedTotalBytes > 0 ? ByteFormat.string(from: viewModel.orphanedTotalBytes) : nil)
                 sidebarRow(section: .largeFiles, badgeText: viewModel.largeFilesScannedOnce && !viewModel.largeFiles.isEmpty ? "\(viewModel.largeFiles.count)" : nil)
                 sidebarRow(section: .duplicates, badgeText: viewModel.duplicatesScannedOnce && !viewModel.duplicateGroups.isEmpty ? "\(viewModel.duplicateGroups.count)" : nil)
                 sidebarRow(section: .performance, badgeText: viewModel.launchAgentsLoadedOnce && viewModel.enabledLaunchAgentsCount > 0 ? "\(viewModel.enabledLaunchAgentsCount)" : nil)
@@ -183,6 +184,7 @@ struct SidebarView: View {
         case .trash: return Color(red: 0.98, green: 0.56, blue: 0.32)
         case .developer: return Color(red: 0.24, green: 0.84, blue: 0.72)
         case .uninstaller: return Color(red: 0.64, green: 0.44, blue: 0.98)
+        case .orphanedLeftovers: return Color(red: 0.98, green: 0.42, blue: 0.42)
         case .largeFiles: return Color(red: 0.98, green: 0.64, blue: 0.24)
         case .performance: return Color(red: 0.24, green: 0.72, blue: 0.98)
         case .duplicates: return Color(red: 0.86, green: 0.38, blue: 0.96)

@@ -8,6 +8,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
     case trash
     case developer
     case uninstaller
+    case orphanedLeftovers
     case largeFiles
     case performance
     case duplicates
@@ -23,6 +24,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .trash: return "Papelera"
         case .developer: return "Desarrollador"
         case .uninstaller: return "Aplicaciones"
+        case .orphanedLeftovers: return "Restos de Apps"
         case .largeFiles: return "Archivos Grandes"
         case .performance: return "Rendimiento"
         case .duplicates: return "Duplicados"
@@ -38,6 +40,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .trash: return "Papelera"
         case .developer: return "Desarrollador"
         case .uninstaller: return "Apps"
+        case .orphanedLeftovers: return "Restos"
         case .largeFiles: return "Grandes"
         case .performance: return "Rendimiento"
         case .duplicates: return "Duplicados"
@@ -53,6 +56,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .trash: return "trash.fill"
         case .developer: return "hammer.fill"
         case .uninstaller: return "square.stack.3d.up.fill"
+        case .orphanedLeftovers: return "trash.slash.fill"
         case .largeFiles: return "externaldrive.badge.timemachine"
         case .performance: return "speedometer"
         case .duplicates: return "doc.on.doc.fill"
@@ -66,7 +70,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .logsAndJunk: return .logsAndJunk
         case .trash: return .trash
         case .developer: return .developer
-        case .smartCare, .uninstaller, .largeFiles, .performance, .duplicates, .settings: return nil
+        case .smartCare, .uninstaller, .orphanedLeftovers, .largeFiles, .performance, .duplicates, .settings: return nil
         }
     }
 }
@@ -203,6 +207,41 @@ struct InstalledAppItem: Identifiable, Hashable {
         let base = removeBundle ? appSizeBytes : 0
         let rest = leftovers.filter(\.isSelected).reduce(Int64(0)) { $0 + $1.sizeBytes }
         return base + rest
+    }
+}
+
+// MARK: - Orphaned App Leftovers Models
+
+struct OrphanedLeftoverItem: Identifiable, Hashable {
+    let id: String
+    let url: URL
+    let name: String
+    let kind: String
+    let sizeBytes: Int64
+    let isHighConfidence: Bool
+    var isSelected: Bool = false
+}
+
+struct OrphanedAppGroup: Identifiable, Hashable {
+    let id: String
+    let displayName: String
+    let bundleKey: String
+    var items: [OrphanedLeftoverItem]
+
+    var totalSizeBytes: Int64 {
+        items.reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    var selectedBytes: Int64 {
+        items.filter(\.isSelected).reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    var allSelected: Bool {
+        !items.isEmpty && items.allSatisfy(\.isSelected)
+    }
+
+    var isHighConfidence: Bool {
+        items.contains(where: \.isHighConfidence)
     }
 }
 

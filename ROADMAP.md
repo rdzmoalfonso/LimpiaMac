@@ -27,6 +27,7 @@ Ruta oficial de evolución para **LimpiaMac** (macOS 13+, Universal Apple Silico
 - Monitor de procesos con mayor consumo de CPU/RAM.
 - Tareas rápidas de mantenimiento (vaciar caché DNS, reconstruir Launch Services y Quick Look).
 - Buscador de archivos duplicados exactos mediante hash **SHA-256**.
+- **Restos de Apps Eliminadas (`Restos de Apps`)**: detecta datos huérfanos en `~/Library` (`Application Support`, `Caches`, `Containers`, `Group Containers`, `Application Scripts`, `Saved Application State`, `Preferences`, `Logs`, `HTTPStorages`, `WebKit` y `LaunchAgents`) comparando contra tus apps instaladas, extensiones y en ejecución.
 
 ## 🌟 v1.3 — Space Lens y Actualizaciones Automáticas
 - Mapa visual interactivo de disco (*Space Lens*) por carpetas ordenadas por tamaño.
