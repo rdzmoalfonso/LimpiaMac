@@ -74,6 +74,10 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             viewModel.checkForDownloadedInstallersIfNeeded()
+            Task {
+                await viewModel.refreshNotificationStatus()
+                viewModel.evaluateScheduledTasksIfNeeded()
+            }
         }
         .alert("¿Eliminar permanentemente?", isPresented: $viewModel.showConfirmPermanentDelete) {
             Button("Cancelar", role: .cancel) {

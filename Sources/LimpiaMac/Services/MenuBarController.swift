@@ -12,6 +12,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let cpuItem = NSMenuItem(title: "CPU: —", action: nil, keyEquivalent: "")
     private let ramItem = NSMenuItem(title: "RAM: —", action: nil, keyEquivalent: "")
     private let diskItem = NSMenuItem(title: "Disco libre: —", action: nil, keyEquivalent: "")
+    private let scheduleItem = NSMenuItem(title: "Limpieza programada: Desactivada", action: nil, keyEquivalent: "")
 
     init(viewModel: AppViewModel, settings: SettingsStore) {
         self.viewModel = viewModel
@@ -50,7 +51,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private func setupMenu() {
         menu.delegate = self
 
-        let header = NSMenuItem(title: "LimpiaMac v1.1", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: "LimpiaMac v1.4", action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
         menu.addItem(.separator())
@@ -58,9 +59,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         cpuItem.isEnabled = false
         ramItem.isEnabled = false
         diskItem.isEnabled = false
+        scheduleItem.isEnabled = false
         menu.addItem(cpuItem)
         menu.addItem(ramItem)
         menu.addItem(diskItem)
+        menu.addItem(scheduleItem)
 
         menu.addItem(.separator())
 
@@ -89,6 +92,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         cpuItem.title = String(format: "CPU: %.0f%%", metrics.cpuUsagePercent)
         ramItem.title = "RAM: \(ByteFormat.string(from: metrics.memoryUsedBytes)) / \(ByteFormat.string(from: metrics.memoryTotalBytes))"
         diskItem.title = "Disco libre: \(ByteFormat.string(from: metrics.diskFreeBytes))"
+        if let settings = settings, settings.scheduleFrequency != .disabled,
+           let next = settings.formattedNextScheduledRun {
+            scheduleItem.title = "Próxima: \(next)"
+            scheduleItem.isHidden = false
+        } else {
+            scheduleItem.isHidden = true
+        }
         viewModel?.systemMetrics = metrics
         viewModel?.diskSnapshot = DiskUsageSnapshot(totalBytes: metrics.diskTotalBytes, freeBytes: metrics.diskFreeBytes)
         refreshLabel()

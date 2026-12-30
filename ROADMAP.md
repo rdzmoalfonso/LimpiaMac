@@ -36,3 +36,11 @@ Ruta oficial de evolución para **LimpiaMac** (macOS 13+, Universal Apple Silico
 - **Mapa visual interactivo de disco (*Space Lens*)**: barra proporcional, tarjetas de carpetas por tamaño, navegación interactiva por niveles y envío seguro a la Papelera.
 - **Recordatorio opcional de limpieza semanal**: configurable en `Ajustes`, con banner discreto en `Cuidado Inteligente` e indicador en la barra lateral.
 - **Soporte de tema automático claro/oscuro**: modos `Automático`, `Oscuro` y `Claro` con paleta adaptativa en toda la app.
+
+## ✅ v1.4 — Limpieza Programada y Notificaciones Nativas (Completada)
+- **Notificaciones nativas de macOS (`UNUserNotificationCenter`)**: permisos gestionados desde `Ajustes`, alertas de prueba, estado en vivo (`Activas` / `Pausadas` / `Denegadas`) y acción rápida **Analizar ahora** desde la notificación.
+- **Programación flexible de recordatorios**: frecuencia `Desactivada`, `Diaria`, `Semanal` (día y hora configurables) o `Mensual` (día 1 de cada mes) con vista previa de la próxima ejecución.
+- **Limpieza automática segura en segundo plano** (opcional): ejecuta un análisis y solo mueve cachés y registros seguros a la Papelera; nunca vacía la Papelera ni borra permanentemente.
+- **Alertas inteligentes**: notificación al completar una limpieza (manual o programada) y alerta opcional de espacio libre bajo (`10 GB`, `20 GB` o `50 GB`, máx. 1 vez cada 24 h).
+- **Integración con Barra de Menú**: muestra la próxima limpieza programada junto a las métricas del sistema.
+

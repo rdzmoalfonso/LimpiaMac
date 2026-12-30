@@ -12,6 +12,8 @@ Aplicación nativa para **macOS 13 Ventura o superior** (Universal: Apple Silico
 - **Desinstalador de apps y archivos grandes**: inventario de apps con restos en `~/Library` y buscador de archivos pesados configurables (`50 MB` – `1 GB`).
 - **Rendimiento y mantenimiento (v1.2)**: gestor de `LaunchAgents` de usuario (activar/desactivar), monitor de procesos con mayor consumo de CPU/RAM y tareas rápidas (caché DNS, Launch Services y Quick Look).
 - **Buscador de duplicados (v1.2)**: detección exacta por contenido con hash **SHA-256** (pre-filtro por tamaño y hash parcial) y envío seguro a la Papelera.
+- **Space Lens y tema adaptativo (v1.3)**: mapa visual interactivo de disco por carpetas, actualizador desde GitHub Releases y tema `Automático / Oscuro / Claro`.
+- **Limpieza programada y notificaciones nativas (v1.4)**: recordatorios programables (`Diaria`, `Semanal`, `Mensual`) con `UNUserNotificationCenter`, botón rápido **Analizar ahora**, alertas de espacio libre bajo y limpieza automática segura opcional (solo cachés y registros hacia la Papelera).
 - **Ajustes y seguridad**:
   - Modo seguro por defecto: **Mover a la Papelera** (o eliminación permanente con confirmación).
   - **Lista de exclusiones** persistente.

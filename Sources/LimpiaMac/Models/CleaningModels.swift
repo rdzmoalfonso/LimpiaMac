@@ -518,3 +518,78 @@ enum ByteFormat {
         return formatter.string(fromByteCount: max(0, bytes))
     }
 }
+
+// MARK: - v1.4 Scheduling & Notifications Models
+
+enum CleanupScheduleFrequency: String, Identifiable, CaseIterable, Codable {
+    case disabled
+    case daily
+    case weekly
+    case monthly
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .disabled: return "Desactivada"
+        case .daily: return "Diaria"
+        case .weekly: return "Semanal"
+        case .monthly: return "Mensual"
+        }
+    }
+
+    var reminderLabel: String {
+        switch self {
+        case .disabled: return "Recordatorio de limpieza"
+        case .daily: return "Recordatorio de limpieza diaria"
+        case .weekly: return "Recordatorio de limpieza semanal"
+        case .monthly: return "Recordatorio de limpieza mensual"
+        }
+    }
+
+    var intervalDays: Int {
+        switch self {
+        case .disabled: return 0
+        case .daily: return 1
+        case .weekly: return 7
+        case .monthly: return 30
+        }
+    }
+}
+
+enum ScheduleWeekday: Int, Identifiable, CaseIterable, Codable {
+    case monday = 2
+    case tuesday = 3
+    case wednesday = 4
+    case thursday = 5
+    case friday = 6
+    case saturday = 7
+    case sunday = 1
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .monday: return "Lunes"
+        case .tuesday: return "Martes"
+        case .wednesday: return "Miércoles"
+        case .thursday: return "Jueves"
+        case .friday: return "Viernes"
+        case .saturday: return "Sábado"
+        case .sunday: return "Domingo"
+        }
+    }
+
+    var shortTitle: String {
+        switch self {
+        case .monday: return "Lun"
+        case .tuesday: return "Mar"
+        case .wednesday: return "Mié"
+        case .thursday: return "Jue"
+        case .friday: return "Vie"
+        case .saturday: return "Sáb"
+        case .sunday: return "Dom"
+        }
+    }
+}
+

@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UserNotifications
 
 struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
@@ -133,25 +134,213 @@ struct SettingsView: View {
                 }
                 .glassCard()
 
-                // Recordatorio semanal & Barra de menú
+                // Programación y Notificaciones (v1.4)
                 VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Label("Limpieza programada y notificaciones", systemImage: "bell.badge.fill")
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundColor(AppTheme.primaryText)
+                        Spacer()
+                        Text(notificationBadgeTitle)
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(notificationBadgeColor)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(AppTheme.subtleSurface))
+                    }
+
+                    // Frequency Picker
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("Frecuencia de recordatorio")
+                                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                .foregroundColor(AppTheme.primaryText.opacity(0.92))
+                            Spacer()
+                            if let nextRun = settings.formattedNextScheduledRun {
+                                Text("Próxima: \(nextRun)")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(Color(red: 0.24, green: 0.72, blue: 0.98))
+                            }
+                        }
+
+                        Picker("Frecuencia", selection: $settings.scheduleFrequency) {
+                            ForEach(CleanupScheduleFrequency.allCases) { freq in
+                                Text(freq.title).tag(freq)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .onChange(of: settings.scheduleFrequency) { _ in
+                            viewModel.syncScheduledNotifications()
+                        }
+                    }
+
+                    if settings.scheduleFrequency != .disabled {
+                        HStack(spacing: 16) {
+                            if settings.scheduleFrequency == .weekly {
+                                HStack(spacing: 8) {
+                                    Text("Día:")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(AppTheme.mutedText)
+                                    Picker("Día", selection: $settings.scheduleWeekday) {
+                                        ForEach(ScheduleWeekday.allCases) { day in
+                                            Text(day.title).tag(day)
+                                        }
+                                    }
+                                    .labelsHidden()
+                                    .frame(width: 120)
+                                    .onChange(of: settings.scheduleWeekday) { _ in
+                                        viewModel.syncScheduledNotifications()
+                                    }
+                                }
+                            } else if settings.scheduleFrequency == .monthly {
+                                Text("Día 1 de cada mes")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(AppTheme.mutedText)
+                            }
+
+                            HStack(spacing: 6) {
+                                Text("Hora:")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(AppTheme.mutedText)
+                                Picker("Hora", selection: $settings.scheduleHour) {
+                                    ForEach(0..<24, id: \.self) { hour in
+                                        Text(String(format: "%02d", hour)).tag(hour)
+                                    }
+                                }
+                                .labelsHidden()
+                                .frame(width: 64)
+                                .onChange(of: settings.scheduleHour) { _ in
+                                    viewModel.syncScheduledNotifications()
+                                }
+
+                                Text(":")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(AppTheme.mutedText)
+
+                                Picker("Minuto", selection: $settings.scheduleMinute) {
+                                    ForEach([0, 15, 30, 45], id: \.self) { minute in
+                                        Text(String(format: "%02d", minute)).tag(minute)
+                                    }
+                                }
+                                .labelsHidden()
+                                .frame(width: 64)
+                                .onChange(of: settings.scheduleMinute) { _ in
+                                    viewModel.syncScheduledNotifications()
+                                }
+                            }
+
+                            Spacer()
+                        }
+
+                        HStack(alignment: .center, spacing: 12) {
+                            Toggle("", isOn: $settings.scheduleAutoClean)
+                                .labelsHidden()
+                                .toggleStyle(.switch)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Limpieza automática segura en segundo plano")
+                                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                    .foregroundColor(AppTheme.primaryText)
+                                Text("Solo mueve cachés y registros seguros a la Papelera. Nunca borra permanentemente ni vacía la Papelera.")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(AppTheme.mutedText)
+                            }
+                            Spacer()
+                        }
+                    }
+
+                    Divider().overlay(AppTheme.dividerColor)
+
+                    // Native macOS Notifications
                     HStack(alignment: .center, spacing: 12) {
-                        Toggle("", isOn: $settings.weeklyReminderEnabled)
-                            .labelsHidden()
-                            .toggleStyle(.switch)
+                        Toggle("", isOn: Binding(
+                            get: { settings.notificationsEnabled },
+                            set: { viewModel.setNotificationsEnabled($0) }
+                        ))
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                         VStack(alignment: .leading, spacing: 2) {
-                            Label("Recordatorio de limpieza semanal", systemImage: "calendar.badge.clock")
-                                .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                            Text("Notificaciones nativas de macOS")
+                                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                                 .foregroundColor(AppTheme.primaryText)
-                            Text(weeklyReminderSubtitle)
-                                .font(.system(size: 11.5))
+                            Text("Envía avisos del sistema con botón rápido «Analizar ahora».")
+                                .font(.system(size: 11))
                                 .foregroundColor(AppTheme.mutedText)
                         }
                         Spacer()
                     }
 
-                    Divider().overlay(AppTheme.dividerColor)
+                    if settings.notificationsEnabled {
+                        HStack(alignment: .center, spacing: 12) {
+                            Toggle("", isOn: $settings.notifyWhenCleanupCompletes)
+                                .labelsHidden()
+                                .toggleStyle(.switch)
+                            Text("Avisar al terminar una limpieza manual o programada")
+                                .font(.system(size: 12))
+                                .foregroundColor(AppTheme.mutedText)
+                            Spacer()
+                        }
 
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(alignment: .center, spacing: 12) {
+                                Toggle("", isOn: $settings.notifyLowDiskSpace)
+                                    .labelsHidden()
+                                    .toggleStyle(.switch)
+                                Text("Avisar si el espacio libre baja de \(settings.lowDiskThresholdGB) GB (máx. 1 vez cada 24 h)")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(AppTheme.mutedText)
+                                Spacer()
+                            }
+
+                            if settings.notifyLowDiskSpace {
+                                Picker("Umbral", selection: $settings.lowDiskThresholdGB) {
+                                    Text("10 GB").tag(10)
+                                    Text("20 GB").tag(20)
+                                    Text("50 GB").tag(50)
+                                }
+                                .pickerStyle(.segmented)
+                                .labelsHidden()
+                                .frame(width: 240)
+                            }
+                        }
+                    }
+
+                    if let status = viewModel.notificationStatusMessage {
+                        HStack(spacing: 8) {
+                            Image(systemName: viewModel.notificationHadError
+                                  ? "exclamationmark.triangle.fill"
+                                  : "checkmark.circle.fill")
+                                .foregroundColor(viewModel.notificationHadError
+                                                 ? Color(red: 1.0, green: 0.56, blue: 0.34)
+                                                 : Color(red: 0.16, green: 0.80, blue: 0.56))
+                            Text(status)
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundColor(AppTheme.primaryText.opacity(0.92))
+                            Spacer()
+                        }
+                    }
+
+                    HStack(spacing: 10) {
+                        if viewModel.notificationAuthStatus == .denied {
+                            Button("Abrir Ajustes de Notificaciones") {
+                                NotificationSchedulerService.openNotificationSystemSettings()
+                            }
+                            .buttonStyle(SecondaryGlassButtonStyle())
+                        }
+
+                        Button {
+                            viewModel.sendTestNotification()
+                        } label: {
+                            Label("Enviar notificación de prueba", systemImage: "paperplane.fill")
+                        }
+                        .buttonStyle(SecondaryGlassButtonStyle())
+                        .disabled(!settings.notificationsEnabled)
+                    }
+                }
+                .glassCard()
+
+                // Barra de menú
+                VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .center, spacing: 12) {
                         Toggle("", isOn: $settings.showMenuBarIcon)
                             .labelsHidden()
@@ -349,19 +538,32 @@ struct SettingsView: View {
         }
     }
 
-    private var weeklyReminderSubtitle: String {
-        if !settings.weeklyReminderEnabled {
-            return "Muestra un aviso discreto en Smart Care cuando pasen 7 días desde tu última limpieza."
+    private var notificationBadgeTitle: String {
+        switch viewModel.notificationAuthStatus {
+        case .authorized, .provisional:
+            return settings.notificationsEnabled ? "Activas" : "Pausadas"
+        case .denied:
+            return "Denegadas"
+        case .notDetermined:
+            return "Sin configurar"
+        @unknown default:
+            return "Sin configurar"
         }
-        if let days = settings.daysSinceLastCleanup {
-            if days >= 7 {
-                return "Han pasado \(days) días desde tu última limpieza. ¡Ya toca un escaneo rápido!"
-            } else {
-                let left = 7 - days
-                return left == 1 ? "Próximo recordatorio en 1 día." : "Próximo recordatorio en \(left) días."
-            }
+    }
+
+    private var notificationBadgeColor: Color {
+        switch viewModel.notificationAuthStatus {
+        case .authorized, .provisional:
+            return settings.notificationsEnabled
+                ? Color(red: 0.14, green: 0.76, blue: 0.54)
+                : AppTheme.mutedText
+        case .denied:
+            return Color(red: 0.96, green: 0.36, blue: 0.40)
+        case .notDetermined:
+            return Color(red: 0.90, green: 0.56, blue: 0.12)
+        @unknown default:
+            return AppTheme.mutedText
         }
-        return "Aún no tienes limpiezas registradas. Se mostrará en Smart Care."
     }
 
     private func pickExclusionFolder() {

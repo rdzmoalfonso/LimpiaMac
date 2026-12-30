@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import AppKit
 import Combine
+import UserNotifications
 
 @MainActor
 final class AppViewModel: ObservableObject {
@@ -96,6 +97,12 @@ final class AppViewModel: ObservableObject {
     @Published var spaceLensMessage: String?
     @Published var spaceLensHadError: Bool = false
 
+    // v1.4: Scheduling & Native Notifications state
+    @Published var notificationAuthStatus: UNAuthorizationStatus = .notDetermined
+    @Published var notificationStatusMessage: String?
+    @Published var notificationHadError: Bool = false
+    @Published var isRunningScheduledCleanup: Bool = false
+
     let settings: SettingsStore
     private let scanner = ScannerService()
     private let cleaner = CleanerService()
@@ -106,16 +113,19 @@ final class AppViewModel: ObservableObject {
     private let performanceService = PerformanceService()
     private let duplicatesService = DuplicatesService()
     private let updaterService = UpdaterService()
+    private let notificationScheduler = NotificationSchedulerService()
     private let monitor = SystemMonitorService()
     private var monitorTimer: Timer?
     private var menuBarController: MenuBarController?
     private var menuBarCancellable: AnyCancellable?
+    private var didConfigureNotifications: Bool = false
 
     init(settings: SettingsStore) {
         self.settings = settings
     }
 
     func attachMenuBarIfNeeded() {
+        configureNotificationsIfNeeded()
         guard menuBarController == nil else { return }
         let controller = MenuBarController(viewModel: self, settings: settings)
         menuBarController = controller
@@ -183,6 +193,7 @@ final class AppViewModel: ObservableObject {
                 let snap = DiskInfoService.currentSnapshot()
                 self.diskSnapshot = snap
                 self.menuBarController?.refreshLabel()
+                self.evaluateScheduledTasksIfNeeded()
             }
         }
     }
@@ -295,6 +306,13 @@ final class AppViewModel: ObservableObject {
                 itemsCount: summary.cleanedItemsCount,
                 mode: mode
             )
+            if self.settings.notificationsEnabled && self.settings.notifyWhenCleanupCompletes && summary.cleanedItemsCount > 0 {
+                self.notificationScheduler.sendCleanupCompletedNotification(
+                    freedBytes: summary.freedBytes,
+                    itemsCount: summary.cleanedItemsCount,
+                    isScheduled: false
+                )
+            }
             self.cleanProgress = 1.0
             self.phase = .completed
             self.selectedSection = .smartCare
@@ -999,6 +1017,196 @@ final class AppViewModel: ObservableObject {
 
     func dismissWeeklyReminder() {
         settings.reminderDismissedDate = Date()
+    }
+
+    // MARK: - v1.4 Scheduling & Native Notifications
+
+    func configureNotificationsIfNeeded() {
+        guard !didConfigureNotifications else { return }
+        didConfigureNotifications = true
+
+        notificationScheduler.onRequestOpenApp = { [weak self] in
+            Task { @MainActor in
+                self?.bringWindowToFront()
+            }
+        }
+        notificationScheduler.onRequestScan = { [weak self] in
+            Task { @MainActor in
+                guard let self = self else { return }
+                self.bringWindowToFront()
+                self.selectedSection = .smartCare
+                self.startScan()
+            }
+        }
+        notificationScheduler.configure()
+
+        Task {
+            await self.refreshNotificationStatus()
+            self.syncScheduledNotifications()
+            self.evaluateScheduledTasksIfNeeded()
+        }
+    }
+
+    func refreshNotificationStatus() async {
+        let status = await notificationScheduler.refreshAuthorizationStatus()
+        notificationAuthStatus = status
+        if status == .denied && settings.notificationsEnabled {
+            settings.notificationsEnabled = false
+        }
+    }
+
+    func setNotificationsEnabled(_ enabled: Bool) {
+        notificationStatusMessage = nil
+        notificationHadError = false
+
+        if !enabled {
+            settings.notificationsEnabled = false
+            syncScheduledNotifications()
+            return
+        }
+
+        Task {
+            let status = await notificationScheduler.refreshAuthorizationStatus()
+            self.notificationAuthStatus = status
+
+            if status == .authorized || status == .provisional {
+                self.settings.notificationsEnabled = true
+                self.syncScheduledNotifications()
+                self.notificationStatusMessage = "Notificaciones nativas activadas."
+                return
+            }
+
+            if status == .denied {
+                self.settings.notificationsEnabled = false
+                self.notificationHadError = true
+                self.notificationStatusMessage = "Las notificaciones están desactivadas en Ajustes del Sistema."
+                return
+            }
+
+            let granted = await notificationScheduler.requestAuthorization()
+            self.notificationAuthStatus = await notificationScheduler.refreshAuthorizationStatus()
+            if granted {
+                self.settings.notificationsEnabled = true
+                self.syncScheduledNotifications()
+                self.notificationStatusMessage = "Permiso concedido. Ya recibirás avisos de LimpiaMac."
+            } else {
+                self.settings.notificationsEnabled = false
+                self.notificationHadError = true
+                self.notificationStatusMessage = "No se concedió el permiso de notificaciones."
+            }
+        }
+    }
+
+    func syncScheduledNotifications() {
+        notificationScheduler.syncScheduledReminder(
+            frequency: settings.scheduleFrequency,
+            weekday: settings.scheduleWeekday,
+            hour: settings.scheduleHour,
+            minute: settings.scheduleMinute,
+            notificationsEnabled: settings.notificationsEnabled
+        )
+    }
+
+    func sendTestNotification() {
+        notificationStatusMessage = nil
+        notificationHadError = false
+        Task {
+            let status = await notificationScheduler.refreshAuthorizationStatus()
+            self.notificationAuthStatus = status
+            guard status == .authorized || status == .provisional else {
+                self.notificationHadError = true
+                self.notificationStatusMessage = "Activa los permisos de notificación primero."
+                return
+            }
+            self.notificationScheduler.sendTestNotification()
+            self.notificationStatusMessage = "Notificación de prueba enviada."
+        }
+    }
+
+    func evaluateScheduledTasksIfNeeded() {
+        checkLowDiskSpaceNotificationIfNeeded()
+
+        guard settings.scheduleAutoClean,
+              settings.scheduleFrequency != .disabled,
+              settings.isScheduledRunDue,
+              !isRunningScheduledCleanup,
+              phase != .scanning,
+              phase != .cleaning else {
+            return
+        }
+        runSafeScheduledCleanup()
+    }
+
+    private func checkLowDiskSpaceNotificationIfNeeded() {
+        guard settings.notificationsEnabled,
+              settings.notifyLowDiskSpace,
+              diskSnapshot.totalBytes > 0 else {
+            return
+        }
+        let thresholdBytes = Int64(settings.lowDiskThresholdGB) * 1_000_000_000
+        guard diskSnapshot.freeBytes > 0, diskSnapshot.freeBytes < thresholdBytes else { return }
+
+        // Throttle to at most once every 24 hours
+        if let last = settings.lastLowDiskNotificationDate,
+           Date().timeIntervalSince(last) < 86_400 {
+            return
+        }
+        settings.lastLowDiskNotificationDate = Date()
+        notificationScheduler.sendLowDiskSpaceNotification(
+            freeBytes: diskSnapshot.freeBytes,
+            thresholdGB: settings.lowDiskThresholdGB
+        )
+    }
+
+    private func runSafeScheduledCleanup() {
+        isRunningScheduledCleanup = true
+        settings.lastScheduledRunDate = Date()
+        let excluded = settings.excludedPaths
+        let minSize = settings.minimumItemSizeBytes
+
+        Task {
+            let found = await scanner.scanAll(
+                excludedPaths: excluded,
+                minimumItemSizeBytes: minSize
+            ) { _ in }
+
+            // Safety guarantee: scheduled cleanup ONLY moves safe caches and logs to Trash.
+            // It never empties Trash, never deletes developer archives, and never deletes permanently.
+            let safeTargets = found.filter { item in
+                item.isSelected
+                    && !item.requiresReview
+                    && (item.category == .caches || item.category == .logsAndJunk)
+            }
+
+            if !safeTargets.isEmpty {
+                let summary = await cleaner.clean(items: safeTargets, mode: .moveToTrash) { _ in }
+                self.refreshSystemStatus()
+                if summary.cleanedItemsCount > 0 {
+                    self.settings.recordCleanup(
+                        freedBytes: summary.freedBytes,
+                        itemsCount: summary.cleanedItemsCount,
+                        mode: .moveToTrash
+                    )
+                    if self.settings.notificationsEnabled && self.settings.notifyWhenCleanupCompletes {
+                        self.notificationScheduler.sendCleanupCompletedNotification(
+                            freedBytes: summary.freedBytes,
+                            itemsCount: summary.cleanedItemsCount,
+                            isScheduled: true
+                        )
+                    }
+                }
+            }
+            self.isRunningScheduledCleanup = false
+        }
+    }
+
+    private func bringWindowToFront() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let window = NSApp.windows.first(where: { $0.canBecomeMain && $0.isVisible })
+            ?? NSApp.windows.first(where: { $0.canBecomeMain }) {
+            window.deminiaturize(nil)
+            window.makeKeyAndOrderFront(nil)
+        }
     }
 
     func resetToIdle() {

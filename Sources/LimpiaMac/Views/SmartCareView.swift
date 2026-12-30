@@ -52,10 +52,12 @@ struct SmartCareView: View {
                 .foregroundColor(Color(red: 0.24, green: 0.72, blue: 0.98))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Recordatorio de limpieza semanal")
+                Text(viewModel.settings.scheduleFrequency == .disabled
+                     ? "Recordatorio de limpieza semanal"
+                     : viewModel.settings.scheduleFrequency.reminderLabel)
                     .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                     .foregroundColor(AppTheme.primaryText)
-                Text(viewModel.settings.daysSinceLastCleanup.map { "Han pasado \($0) días desde tu última limpieza." } ?? "Es buen momento para tu primera limpieza semanal.")
+                Text(viewModel.settings.daysSinceLastCleanup.map { "Han pasado \($0) días desde tu última limpieza." } ?? "Es buen momento para tu primera limpieza programada.")
                     .font(.system(size: 11))
                     .foregroundColor(AppTheme.mutedText)
             }

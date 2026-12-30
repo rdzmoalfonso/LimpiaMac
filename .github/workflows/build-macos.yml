@@ -64,7 +64,7 @@ jobs:
       - name: Compilar LimpiaMac.app (Universal arm64 + x86_64)
         run: |
           chmod +x scripts/build_app.sh
-          VERSION="1.3.0" BUILD_NUMBER="${{ github.run_number }}" ./scripts/build_app.sh
+          VERSION="1.4.0" BUILD_NUMBER="${{ github.run_number }}" ./scripts/build_app.sh
 
       - name: Subir artefactos (.app.zip y .dmg)
         uses: actions/upload-artifact@v4
@@ -80,18 +80,18 @@ jobs:
         if: startsWith(github.ref, 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.${{ github.run_number }}
-          name: LimpiaMac v1.3.${{ github.run_number }} (Universal)
+          tag_name: v1.4.${{ github.run_number }}
+          name: LimpiaMac v1.4.${{ github.run_number }} (Universal)
           body: |
-            Compilación universal de **LimpiaMac v1.3** (Apple Silicon M1–M4 e Intel, macOS 13 Ventura o superior).
+            Compilación universal de **LimpiaMac v1.4** (Apple Silicon M1–M4 e Intel, macOS 13 Ventura o superior).
 
-            ### Novedades en v1.3
-            - **Space Lens (`Space Lens`)**: mapa visual interactivo de almacenamiento con barra proporcional, tarjetas por carpeta, navegación por niveles (*drill-down*) y envío seguro a la Papelera.
-            - **Tema automático claro/oscuro**: selector **Automático / Oscuro / Claro** en **Ajustes → Apariencia** con colores adaptativos en toda la app.
-            - **Recordatorio opcional de limpieza semanal**: banner discreto en **Cuidado Inteligente** cuando pasan 7 días desde tu última limpieza.
-            - **Actualizador integrado desde GitHub Releases**: comprueba y actualiza en un clic desde **Ajustes → Actualizaciones**.
-            - **Firma estable con certificado `.p12`**: conserva tus permisos de privacidad entre versiones.
-            - Incluye todas las funciones de v1.0–v1.2: Cuidado Inteligente, Desinstalador, Restos de Apps Eliminadas (`Seleccionar todos`), Archivos Grandes, Duplicados SHA-256, Rendimiento y limpieza automática del instalador.
+            ### Novedades en v1.4
+            - **Limpieza programada flexible**: elige frecuencia **Desactivada / Diaria / Semanal / Mensual**, día de la semana y hora desde **Ajustes**, con vista previa de la próxima ejecución.
+            - **Notificaciones nativas de macOS (`UNUserNotificationCenter`)**: permisos gestionados desde la app, botón de prueba y acción rápida **Analizar ahora** directamente desde la notificación.
+            - **Limpieza automática segura (opcional)**: cuando toca, analiza y solo mueve cachés y registros seguros a la Papelera (nunca borra permanentemente ni vacía la Papelera).
+            - **Alertas de finalización y espacio libre bajo**: notificación opcional al completar limpiezas o cuando el disco baja de `10 GB`, `20 GB` o `50 GB` (máx. 1 vez cada 24 h).
+            - **Barra de menú actualizada**: muestra la próxima limpieza programada junto a CPU, RAM y disco libre.
+            - Incluye todas las funciones de v1.0–v1.3: Cuidado Inteligente, Space Lens, Desinstalador, Restos de Apps Eliminadas, Archivos Grandes, Duplicados SHA-256, Rendimiento, tema claro/oscuro y actualizador desde GitHub Releases.
 
             ### Cómo actualizar
             Desde **Ajustes → Actualizaciones**, o descarga `LimpiaMac-Universal.dmg` (o `.zip`) y reemplaza **LimpiaMac.app** en **Aplicaciones**.
