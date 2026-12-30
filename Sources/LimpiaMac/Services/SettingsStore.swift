@@ -11,6 +11,7 @@ final class SettingsStore: ObservableObject {
         static let minimumItemSizeBytes = "limpiamac.minimumItemSizeBytes"
         static let showMenuBarIcon = "limpiamac.showMenuBarIcon"
         static let autoCheckUpdates = "limpiamac.autoCheckUpdates"
+        static let githubUpdateToken = "limpiamac.githubUpdateToken"
     }
 
     @Published var deleteMode: DeleteMode {
@@ -49,6 +50,12 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    @Published var githubUpdateToken: String {
+        didSet {
+            defaults.set(githubUpdateToken, forKey: Keys.githubUpdateToken)
+        }
+    }
+
     init() {
         if let raw = defaults.string(forKey: Keys.deleteMode),
            let parsed = DeleteMode(rawValue: raw) {
@@ -73,6 +80,8 @@ final class SettingsStore: ObservableObject {
         } else {
             self.autoCheckUpdates = defaults.bool(forKey: Keys.autoCheckUpdates)
         }
+
+        self.githubUpdateToken = defaults.string(forKey: Keys.githubUpdateToken) ?? ""
 
         if let data = defaults.data(forKey: Keys.history),
            let decoded = try? JSONDecoder().decode([CleanupHistoryEntry].self, from: data) {

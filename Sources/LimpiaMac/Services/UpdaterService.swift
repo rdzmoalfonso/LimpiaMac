@@ -8,6 +8,7 @@ struct AppUpdateInfo: Identifiable, Equatable, Sendable {
     let releaseNotes: String
     let pageURL: URL
     let zipAssetURL: URL?
+    let zipAssetAPIURL: URL?
 }
 
 enum UpdateCheckOutcome: Sendable {
@@ -30,6 +31,7 @@ actor UpdaterService {
 
     private struct GitHubAsset: Decodable {
         let name: String
+        let url: String?
         let browser_download_url: String
     }
 
@@ -45,16 +47,30 @@ actor UpdaterService {
         "v\(currentVersionString) (build \(currentBuildString))"
     }
 
-    func checkForUpdates() async -> UpdateCheckOutcome {
+    func checkForUpdates(token: String? = nil) async -> UpdateCheckOutcome {
         var request = URLRequest(url: latestReleaseURL)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("LimpiaMac/\(Self.currentVersionString)", forHTTPHeaderField: "User-Agent")
+        let cleanToken = token?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !cleanToken.isEmpty {
+            request.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization")
+        }
         request.timeoutInterval = 12
 
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse else {
                 return .failed("Respuesta inválida del servidor de GitHub.")
+            }
+            if http.statusCode == 404 {
+                if cleanToken.isEmpty {
+                    return .failed("El repositorio es privado (HTTP 404). Agrega un token de lectura de GitHub abajo o haz público el repositorio.")
+                } else {
+                    return .failed("No se encontró el release (HTTP 404). Revisa que el token tenga permiso «Contents: Read» sobre rdzmoalfonso/LimpiaMac.")
+                }
+            }
+            if http.statusCode == 401 || http.statusCode == 403 {
+                return .failed("Token de GitHub inválido o sin permisos (HTTP \(http.statusCode)).")
             }
             guard (200...299).contains(http.statusCode) else {
                 return .failed("No se pudo comprobar actualizaciones (HTTP \(http.statusCode)).")
@@ -70,9 +86,9 @@ actor UpdaterService {
                 localVersion: Self.currentVersionString,
                 localBuild: Self.currentBuildString
             ) {
-                let zipURL = release.assets
-                    .first(where: { $0.name.lowercased().hasSuffix(".zip") })
-                    .flatMap { URL(string: $0.browser_download_url) }
+                let zipAsset = release.assets.first(where: { $0.name.lowercased().hasSuffix(".zip") })
+                let zipURL = zipAsset.flatMap { URL(string: $0.browser_download_url) }
+                let zipAPIURL = zipAsset.flatMap { $0.url }.flatMap { URL(string: $0) }
 
                 let info = AppUpdateInfo(
                     id: release.tag_name,
@@ -80,7 +96,8 @@ actor UpdaterService {
                     title: (release.name?.isEmpty == false) ? release.name! : release.tag_name,
                     releaseNotes: (release.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
                     pageURL: pageURL,
-                    zipAssetURL: zipURL
+                    zipAssetURL: zipURL,
+                    zipAssetAPIURL: zipAPIURL
                 )
                 return .updateAvailable(info)
             }
@@ -91,7 +108,18 @@ actor UpdaterService {
         }
     }
 
-    func downloadAndPrepareUpdate(zipURL: URL) async -> Result<(appURL: URL, tempRoot: URL), UpdaterError> {
+    func downloadAndPrepareUpdate(update: AppUpdateInfo, token: String? = nil) async -> Result<(appURL: URL, tempRoot: URL), UpdaterError> {
+        let cleanToken = token?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let targetURL: URL?
+        if !cleanToken.isEmpty, let apiURL = update.zipAssetAPIURL {
+            targetURL = apiURL
+        } else {
+            targetURL = update.zipAssetURL
+        }
+        guard let downloadTarget = targetURL else {
+            return .failure(UpdaterError(message: "Este release no contiene un archivo .zip descargable."))
+        }
+
         let tempRoot = fm.temporaryDirectory.appendingPathComponent("LimpiaMacUpdate-\(UUID().uuidString)", isDirectory: true)
         let zipDest = tempRoot.appendingPathComponent("LimpiaMac-Universal.zip")
         let extractDir = tempRoot.appendingPathComponent("extracted", isDirectory: true)
@@ -99,8 +127,12 @@ actor UpdaterService {
         do {
             try fm.createDirectory(at: extractDir, withIntermediateDirectories: true)
 
-            var request = URLRequest(url: zipURL)
+            var request = URLRequest(url: downloadTarget)
             request.setValue("LimpiaMac/\(Self.currentVersionString)", forHTTPHeaderField: "User-Agent")
+            if !cleanToken.isEmpty {
+                request.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization")
+                request.setValue("application/octet-stream", forHTTPHeaderField: "Accept")
+            }
             request.timeoutInterval = 120
 
             let (downloadedURL, response) = try await URLSession.shared.download(for: request)

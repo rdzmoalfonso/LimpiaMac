@@ -857,8 +857,9 @@ final class AppViewModel: ObservableObject {
             updateHadError = false
         }
 
+        let token = settings.githubUpdateToken
         Task {
-            let outcome = await updaterService.checkForUpdates()
+            let outcome = await updaterService.checkForUpdates(token: token)
             self.isCheckingUpdates = false
             switch outcome {
             case .upToDate(let label):
@@ -882,7 +883,7 @@ final class AppViewModel: ObservableObject {
 
     func installAvailableUpdate() {
         guard let update = availableUpdate, !isInstallingUpdate else { return }
-        guard let zipURL = update.zipAssetURL else {
+        if update.zipAssetURL == nil && update.zipAssetAPIURL == nil {
             NSWorkspace.shared.open(update.pageURL)
             return
         }
@@ -890,9 +891,10 @@ final class AppViewModel: ObservableObject {
         isInstallingUpdate = true
         updateHadError = false
         updateStatusMessage = "Descargando \(update.tagName)..."
+        let token = settings.githubUpdateToken
 
         Task {
-            let prep = await updaterService.downloadAndPrepareUpdate(zipURL: zipURL)
+            let prep = await updaterService.downloadAndPrepareUpdate(update: update, token: token)
             switch prep {
             case .failure(let err):
                 self.isInstallingUpdate = false

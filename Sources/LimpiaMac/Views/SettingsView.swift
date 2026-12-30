@@ -105,6 +105,28 @@ struct SettingsView: View {
                             .disabled(viewModel.isCheckingUpdates)
                         }
                     }
+
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Token de GitHub (opcional — solo si el repositorio es privado)")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(AppTheme.mutedText)
+                        HStack(spacing: 8) {
+                            SecureField("github_pat_... (permiso Contents: Read)", text: $settings.githubUpdateToken)
+                                .textFieldStyle(.plain)
+                                .font(.system(size: 11.5, design: .monospaced))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.07)))
+                            if !settings.githubUpdateToken.isEmpty {
+                                Button("Borrar") {
+                                    settings.githubUpdateToken = ""
+                                }
+                                .buttonStyle(SecondaryGlassButtonStyle())
+                            }
+                        }
+                    }
+                    .padding(.top, 2)
                 }
                 .glassCard()
 
