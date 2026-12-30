@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import AppKit
+import Combine
 
 @MainActor
 final class AppViewModel: ObservableObject {
@@ -8,8 +9,8 @@ final class AppViewModel: ObservableObject {
     @Published var phase: AppPhase = .idle
     @Published var items: [CleanableItem] = []
 
-    @Published var diskSnapshot: DiskUsageSnapshot = DiskInfoService.currentSnapshot()
-    @Published var hasFullDiskAccess: Bool = DiskInfoService.hasFullDiskAccess()
+    @Published var diskSnapshot: DiskUsageSnapshot = DiskUsageSnapshot(totalBytes: 0, freeBytes: 0)
+    @Published var hasFullDiskAccess: Bool = false
     @Published var systemMetrics: SystemMetricsSnapshot = SystemMetricsSnapshot()
 
     @Published var scanStatusMessage: String = "Listo para analizar tu Mac"
@@ -44,10 +45,23 @@ final class AppViewModel: ObservableObject {
     private let largeFilesService = LargeFilesService()
     private let monitor = SystemMonitorService()
     private var monitorTimer: Timer?
+    private var menuBarController: MenuBarController?
+    private var menuBarCancellable: AnyCancellable?
 
     init(settings: SettingsStore) {
         self.settings = settings
-        self.systemMetrics = monitor.sample()
+    }
+
+    func attachMenuBarIfNeeded() {
+        guard menuBarController == nil else { return }
+        let controller = MenuBarController(viewModel: self, settings: settings)
+        menuBarController = controller
+        menuBarCancellable = settings.$showMenuBarIcon
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak controller] show in
+                controller?.updateVisibility(show: show)
+            }
         startMetricsTimer()
     }
 
@@ -95,18 +109,17 @@ final class AppViewModel: ObservableObject {
         diskSnapshot = DiskInfoService.currentSnapshot()
         hasFullDiskAccess = DiskInfoService.hasFullDiskAccess()
         systemMetrics = monitor.sample()
+        menuBarController?.refreshLabel()
     }
 
     private func startMetricsTimer() {
         monitorTimer?.invalidate()
-        monitorTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
+        monitorTimer = Timer.scheduledTimer(withTimeInterval: 15.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self = self else { return }
-                self.systemMetrics = self.monitor.sample()
-                self.diskSnapshot = DiskUsageSnapshot(
-                    totalBytes: self.systemMetrics.diskTotalBytes,
-                    freeBytes: self.systemMetrics.diskFreeBytes
-                )
+                let snap = DiskInfoService.currentSnapshot()
+                self.diskSnapshot = snap
+                self.menuBarController?.refreshLabel()
             }
         }
     }
