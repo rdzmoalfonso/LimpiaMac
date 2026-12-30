@@ -12,6 +12,9 @@ final class SettingsStore: ObservableObject {
         static let showMenuBarIcon = "limpiamac.showMenuBarIcon"
         static let autoCheckUpdates = "limpiamac.autoCheckUpdates"
         static let githubUpdateToken = "limpiamac.githubUpdateToken"
+        static let weeklyReminderEnabled = "limpiamac.weeklyReminderEnabled"
+        static let appearance = "limpiamac.appearance"
+        static let reminderDismissedDate = "limpiamac.reminderDismissedDate"
     }
 
     @Published var deleteMode: DeleteMode {
@@ -56,6 +59,28 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    @Published var weeklyReminderEnabled: Bool {
+        didSet {
+            defaults.set(weeklyReminderEnabled, forKey: Keys.weeklyReminderEnabled)
+        }
+    }
+
+    @Published var appearance: AppAppearance {
+        didSet {
+            defaults.set(appearance.rawValue, forKey: Keys.appearance)
+        }
+    }
+
+    @Published var reminderDismissedDate: Date? {
+        didSet {
+            if let date = reminderDismissedDate {
+                defaults.set(date, forKey: Keys.reminderDismissedDate)
+            } else {
+                defaults.removeObject(forKey: Keys.reminderDismissedDate)
+            }
+        }
+    }
+
     init() {
         if let raw = defaults.string(forKey: Keys.deleteMode),
            let parsed = DeleteMode(rawValue: raw) {
@@ -82,6 +107,16 @@ final class SettingsStore: ObservableObject {
         }
 
         self.githubUpdateToken = defaults.string(forKey: Keys.githubUpdateToken) ?? ""
+        self.weeklyReminderEnabled = defaults.bool(forKey: Keys.weeklyReminderEnabled)
+
+        if let rawAppearance = defaults.string(forKey: Keys.appearance),
+           let parsedAppearance = AppAppearance(rawValue: rawAppearance) {
+            self.appearance = parsedAppearance
+        } else {
+            self.appearance = .system
+        }
+
+        self.reminderDismissedDate = defaults.object(forKey: Keys.reminderDismissedDate) as? Date
 
         if let data = defaults.data(forKey: Keys.history),
            let decoded = try? JSONDecoder().decode([CleanupHistoryEntry].self, from: data) {
@@ -89,6 +124,22 @@ final class SettingsStore: ObservableObject {
         } else {
             self.history = []
         }
+    }
+
+    var daysSinceLastCleanup: Int? {
+        guard let last = history.first?.date else { return nil }
+        return Calendar.current.dateComponents([.day], from: last, to: Date()).day
+    }
+
+    var shouldShowWeeklyReminder: Bool {
+        guard weeklyReminderEnabled else { return false }
+        if let dismissed = reminderDismissedDate,
+           let daysDismissed = Calendar.current.dateComponents([.day], from: dismissed, to: Date()).day,
+           daysDismissed < 2 {
+            return false
+        }
+        guard let days = daysSinceLastCleanup else { return true }
+        return days >= 7
     }
 
     var totalEverFreedBytes: Int64 {

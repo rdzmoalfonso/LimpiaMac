@@ -12,6 +12,12 @@ struct SmartCareView: View {
                     .padding(.top, 26)
             }
 
+            if viewModel.phase == .idle && viewModel.settings.shouldShowWeeklyReminder {
+                weeklyReminderBanner
+                    .padding(.horizontal, 36)
+                    .padding(.top, 12)
+            }
+
             Spacer(minLength: 16)
 
             switch viewModel.phase {
@@ -39,6 +45,38 @@ struct SmartCareView: View {
 
     // MARK: - Banner
 
+    private var weeklyReminderBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "calendar.badge.clock")
+                .font(.system(size: 16))
+                .foregroundColor(Color(red: 0.24, green: 0.72, blue: 0.98))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Recordatorio de limpieza semanal")
+                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                    .foregroundColor(AppTheme.primaryText)
+                Text(viewModel.settings.daysSinceLastCleanup.map { "Han pasado \($0) días desde tu última limpieza." } ?? "Es buen momento para tu primera limpieza semanal.")
+                    .font(.system(size: 11))
+                    .foregroundColor(AppTheme.mutedText)
+            }
+
+            Spacer()
+
+            Button("Analizar ahora") {
+                viewModel.startScan()
+            }
+            .buttonStyle(SecondaryGlassButtonStyle())
+
+            Button("Ahora no") {
+                viewModel.dismissWeeklyReminder()
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundColor(AppTheme.mutedText)
+        }
+        .glassCard(cornerRadius: 12, padding: 12)
+    }
+
     private var fullDiskAccessBanner: some View {
         HStack(spacing: 12) {
             Image(systemName: "lock.shield.fill")
@@ -48,7 +86,7 @@ struct SmartCareView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Permiso recomendado: Acceso total al disco")
                     .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.primaryText)
                 Text("Necesario para analizar y vaciar la Papelera y algunas cachés protegidas de macOS.")
                     .font(.system(size: 11))
                     .foregroundColor(AppTheme.mutedText)
@@ -82,7 +120,7 @@ struct SmartCareView: View {
                     .opacity(0.65)
 
                 Circle()
-                    .fill(Color.white.opacity(0.06))
+                    .fill(AppTheme.subtleSurface)
                     .frame(width: 132, height: 132)
                     .overlay(
                         Image(systemName: "sparkles")
@@ -94,7 +132,7 @@ struct SmartCareView: View {
             VStack(spacing: 8) {
                 Text("Cuidado Inteligente")
                     .font(.system(size: 32, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.primaryText)
 
                 Text("Analiza cachés, registros, descargas incompletas, Papelera y restos de desarrollador en un solo clic.")
                     .font(.system(size: 14.5))
@@ -121,11 +159,11 @@ struct SmartCareView: View {
                             )
                         Text(category.title.components(separatedBy: " ").first ?? category.title)
                             .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .foregroundColor(.white.opacity(0.75))
+                            .foregroundColor(AppTheme.mutedText)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(Capsule().fill(Color.white.opacity(0.06)))
+                    .background(Capsule().fill(AppTheme.subtleSurface))
                 }
             }
             .padding(.top, 6)
@@ -155,7 +193,7 @@ struct SmartCareView: View {
                 VStack(spacing: 4) {
                     Text("\(Int((viewModel.scanProgress * 100).rounded()))%")
                         .font(.system(size: 30, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Analizando")
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundColor(AppTheme.mutedText)
@@ -165,7 +203,7 @@ struct SmartCareView: View {
             VStack(spacing: 6) {
                 Text("Buscando archivos innecesarios...")
                     .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.primaryText)
 
                 Text(viewModel.scanStatusMessage)
                     .font(.system(size: 13))
@@ -281,7 +319,7 @@ struct SmartCareView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(category.title)
                         .font(.system(size: 13.5, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                         .lineLimit(1)
 
                     if count == 0 {
@@ -300,10 +338,10 @@ struct SmartCareView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(ByteFormat.string(from: total))
                         .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Revisar ›")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(Color.white.opacity(0.55))
+                        .foregroundColor(AppTheme.mutedText)
                 }
             }
             .glassCard(cornerRadius: 16, padding: 14)
@@ -338,7 +376,7 @@ struct SmartCareView: View {
             VStack(spacing: 6) {
                 Text("Limpiando tu Mac...")
                     .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.primaryText)
 
                 Text(viewModel.cleanStatusMessage)
                     .font(.system(size: 13))
@@ -366,7 +404,7 @@ struct SmartCareView: View {
                     .overlay(
                         Image(systemName: "checkmark")
                             .font(.system(size: 42, weight: .bold))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                     )
             }
 
@@ -374,7 +412,7 @@ struct SmartCareView: View {
                 VStack(spacing: 6) {
                     Text("¡Limpieza completada!")
                         .font(.system(size: 30, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
 
                     Text("Se procesaron \(ByteFormat.string(from: summary.freedBytes)) en \(summary.cleanedItemsCount) elementos")
                         .font(.system(size: 15))
@@ -435,7 +473,7 @@ struct SmartCareView: View {
                 .foregroundColor(AppTheme.mutedText)
             Text(value)
                 .font(.system(size: 15, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
+                .foregroundColor(AppTheme.primaryText)
         }
         .glassCard(cornerRadius: 14, padding: 14)
     }

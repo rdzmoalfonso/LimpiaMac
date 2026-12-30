@@ -30,8 +30,9 @@ Ruta oficial de evolución para **LimpiaMac** (macOS 13+, Universal Apple Silico
 - **Restos de Apps Eliminadas (`Restos de Apps`)**: detecta datos huérfanos en `~/Library` (`Application Support`, `Caches`, `Containers`, `Group Containers`, `Application Scripts`, `Saved Application State`, `Preferences`, `Logs`, `HTTPStorages`, `WebKit` y `LaunchAgents`) comparando contra tus apps instaladas, extensiones y en ejecución.
 - **Limpieza automática del instalador**: ofrece expulsar el DMG montado y mover `LimpiaMac*.dmg`/`.zip`/`.pkg` a la Papelera tras instalar.
 
-## 🚀 v1.3 — Space Lens y Actualizaciones Automáticas (Actual)
-- ✅ Comprobador y actualizador automático desde GitHub Releases dentro de la app (`Ajustes → Actualizaciones`).
-- ✅ Soporte de firma estable con certificado `.p12` en CI (`MACOS_SIGNING_CERT_P12` + `MACOS_SIGNING_CERT_PASSWORD`) para conservar permisos de privacidad entre versiones.
-- 🔜 Mapa visual interactivo de disco (*Space Lens*) por carpetas ordenadas por tamaño.
-- 🔜 Recordatorio opcional de limpieza semanal y soporte de tema automático claro/oscuro.
+## ✅ v1.3 — Space Lens y Actualizaciones Automáticas (Completada)
+- Comprobador y actualizador automático desde GitHub Releases dentro de la app (`Ajustes → Actualizaciones`).
+- Firma estable con certificado `.p12` en CI (`MACOS_SIGNING_CERT_P12` + `MACOS_SIGNING_CERT_PASSWORD`) para conservar permisos de privacidad entre versiones.
+- **Mapa visual interactivo de disco (*Space Lens*)**: barra proporcional, tarjetas de carpetas por tamaño, navegación interactiva por niveles y envío seguro a la Papelera.
+- **Recordatorio opcional de limpieza semanal**: configurable en `Ajustes`, con banner discreto en `Cuidado Inteligente` e indicador en la barra lateral.
+- **Soporte de tema automático claro/oscuro**: modos `Automático`, `Oscuro` y `Claro` con paleta adaptativa en toda la app.

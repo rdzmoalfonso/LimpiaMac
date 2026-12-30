@@ -19,7 +19,7 @@ struct LimpiaMacApp: App {
                 .environmentObject(viewModel)
                 .environmentObject(settings)
                 .frame(minWidth: 980, minHeight: 650)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(settings.appearance.colorScheme)
                 .onAppear {
                     viewModel.attachMenuBarIfNeeded()
                 }

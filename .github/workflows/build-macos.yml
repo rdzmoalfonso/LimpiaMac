@@ -86,9 +86,12 @@ jobs:
             Compilación universal de **LimpiaMac v1.3** (Apple Silicon M1–M4 e Intel, macOS 13 Ventura o superior).
 
             ### Novedades en v1.3
-            - **Actualizador integrado desde GitHub Releases**: comprueba si hay una versión nueva desde **Ajustes** (o automáticamente al abrir), descarga `LimpiaMac-Universal.zip`, verifica la firma, reemplaza la app y reinicia en un solo clic.
-            - **Firma estable con certificado `.p12` (opcional en CI)**: al configurar `MACOS_SIGNING_CERT_P12` y `MACOS_SIGNING_CERT_PASSWORD` en GitHub Secrets, todas las futuras builds conservan la misma identidad para que macOS **no reinicie los permisos de privacidad (TCC)**. Si no están configurados, usa firma *ad-hoc* como fallback.
-            - Incluye todas las funciones de v1.0–v1.2: Cuidado Inteligente, Desinstalador, Restos de Apps Eliminadas, Archivos Grandes, Duplicados SHA-256, Rendimiento y limpieza automática del instalador.
+            - **Space Lens (`Space Lens`)**: mapa visual interactivo de almacenamiento con barra proporcional, tarjetas por carpeta, navegación por niveles (*drill-down*) y envío seguro a la Papelera.
+            - **Tema automático claro/oscuro**: selector **Automático / Oscuro / Claro** en **Ajustes → Apariencia** con colores adaptativos en toda la app.
+            - **Recordatorio opcional de limpieza semanal**: banner discreto en **Cuidado Inteligente** cuando pasan 7 días desde tu última limpieza.
+            - **Actualizador integrado desde GitHub Releases**: comprueba y actualiza en un clic desde **Ajustes → Actualizaciones**.
+            - **Firma estable con certificado `.p12`**: conserva tus permisos de privacidad entre versiones.
+            - Incluye todas las funciones de v1.0–v1.2: Cuidado Inteligente, Desinstalador, Restos de Apps Eliminadas (`Seleccionar todos`), Archivos Grandes, Duplicados SHA-256, Rendimiento y limpieza automática del instalador.
 
             ### Cómo actualizar
             Desde **Ajustes → Actualizaciones**, o descarga `LimpiaMac-Universal.dmg` (o `.zip`) y reemplaza **LimpiaMac.app** en **Aplicaciones**.

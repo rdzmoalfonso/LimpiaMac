@@ -85,12 +85,24 @@ final class AppViewModel: ObservableObject {
     @Published var updateHadError: Bool = false
     private var didAutoCheckUpdates: Bool = false
 
+    // v1.3: Space Lens state
+    @Published var spaceLensCurrentURL: URL = FileManager.default.homeDirectoryForCurrentUser
+    @Published var spaceLensNodes: [SpaceLensNode] = []
+    @Published var spaceLensTotalBytes: Int64 = 0
+    @Published var isScanningSpaceLens: Bool = false
+    @Published var spaceLensScannedOnce: Bool = false
+    @Published var spaceLensProgress: Double = 0
+    @Published var spaceLensStatus: String = "Listo para mapear tu almacenamiento"
+    @Published var spaceLensMessage: String?
+    @Published var spaceLensHadError: Bool = false
+
     let settings: SettingsStore
     private let scanner = ScannerService()
     private let cleaner = CleanerService()
     private let uninstaller = UninstallerService()
     private let orphanedService = OrphanedLeftoversService()
     private let largeFilesService = LargeFilesService()
+    private let spaceLensService = SpaceLensService()
     private let performanceService = PerformanceService()
     private let duplicatesService = DuplicatesService()
     private let updaterService = UpdaterService()
@@ -921,6 +933,72 @@ final class AppViewModel: ObservableObject {
     func openUpdatePage() {
         guard let url = availableUpdate?.pageURL else { return }
         NSWorkspace.shared.open(url)
+    }
+
+    // MARK: - v1.3 Space Lens Actions
+
+    var canNavigateSpaceLensUp: Bool {
+        let std = spaceLensCurrentURL.standardizedFileURL.path
+        return std != "/" && !std.isEmpty
+    }
+
+    func scanSpaceLens(url: URL) {
+        guard !isScanningSpaceLens else { return }
+        spaceLensCurrentURL = url
+        isScanningSpaceLens = true
+        spaceLensMessage = nil
+        spaceLensHadError = false
+        spaceLensProgress = 0.04
+        spaceLensStatus = "Analizando \(url.lastPathComponent)..."
+        let excluded = settings.excludedPaths
+
+        Task {
+            let result = await spaceLensService.scanDirectory(
+                url: url,
+                excludedPaths: excluded
+            ) { [weak self] update in
+                Task { @MainActor in
+                    guard let self = self else { return }
+                    self.spaceLensStatus = update.message
+                    self.spaceLensProgress = max(self.spaceLensProgress, update.fraction)
+                }
+            }
+
+            self.spaceLensNodes = result.nodes
+            self.spaceLensTotalBytes = result.totalBytes
+            self.spaceLensScannedOnce = true
+            self.isScanningSpaceLens = false
+            self.spaceLensProgress = 1.0
+        }
+    }
+
+    func navigateSpaceLensUp() {
+        guard canNavigateSpaceLensUp else { return }
+        let parent = spaceLensCurrentURL.deletingLastPathComponent()
+        scanSpaceLens(url: parent)
+    }
+
+    func moveSpaceLensNodeToTrash(_ node: SpaceLensNode) {
+        Task {
+            let res = await spaceLensService.moveToTrash(node: node)
+            self.spaceLensHadError = !res.success
+            self.spaceLensMessage = res.message
+            if res.success {
+                self.refreshSystemStatus()
+                self.settings.recordCleanup(
+                    freedBytes: node.sizeBytes,
+                    itemsCount: 1,
+                    mode: .moveToTrash
+                )
+                self.scanSpaceLens(url: self.spaceLensCurrentURL)
+            }
+        }
+    }
+
+    // MARK: - v1.3 Weekly Reminder
+
+    func dismissWeeklyReminder() {
+        settings.reminderDismissedDate = Date()
     }
 
     func resetToIdle() {

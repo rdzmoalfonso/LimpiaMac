@@ -37,7 +37,7 @@ struct LargeFilesView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Archivos Grandes y Antiguos")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Encuentra archivos pesados en Descargas, Documentos, Escritorio, Videos e Imágenes.")
                         .font(.system(size: 12.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -79,11 +79,11 @@ struct LargeFilesView: View {
                         TextField("Filtrar...", text: $searchText)
                             .textFieldStyle(.plain)
                             .font(.system(size: 12.5))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.07)))
+                    .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.subtleSurface))
                     .frame(maxWidth: 200)
                 }
 
@@ -98,7 +98,7 @@ struct LargeFilesView: View {
                         .foregroundColor(Color(red: 0.22, green: 0.88, blue: 0.62))
                     Text(msg)
                         .font(.system(size: 12))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Spacer()
                 }
                 .glassCard(cornerRadius: 12, padding: 10)
@@ -106,7 +106,7 @@ struct LargeFilesView: View {
                 .padding(.bottom, 10)
             }
 
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider().overlay(AppTheme.dividerColor)
 
             if viewModel.isScanningLargeFiles {
                 VStack(spacing: 14) {
@@ -130,7 +130,7 @@ struct LargeFilesView: View {
                         .opacity(0.85)
                     Text("Localiza lo que más ocupa espacio")
                         .font(.system(size: 18, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Ningún archivo se marca automáticamente: tú decides exactamente qué mover a la Papelera.")
                         .font(.system(size: 13))
                         .foregroundColor(AppTheme.mutedText)
@@ -146,7 +146,7 @@ struct LargeFilesView: View {
                         .foregroundStyle(AppTheme.successGradient)
                     Text("No se encontraron archivos tan grandes")
                         .font(.system(size: 17, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Prueba bajando el tamaño mínimo y pulsa «Reanalizar».")
                         .font(.system(size: 12.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -163,12 +163,12 @@ struct LargeFilesView: View {
                     .padding(.vertical, 14)
                 }
 
-                Divider().overlay(Color.white.opacity(0.08))
+                Divider().overlay(AppTheme.dividerColor)
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(viewModel.largeFilesSelectedCount) seleccionados")
                             .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                         Text("Los archivos se moverán a la Papelera de forma segura.")
                             .font(.system(size: 11))
                             .foregroundColor(AppTheme.mutedText)
@@ -198,7 +198,7 @@ struct LargeFilesView: View {
                 }
                 .padding(.horizontal, 28)
                 .padding(.vertical, 14)
-                .background(Color.black.opacity(0.18))
+                .background(AppTheme.footerBarFill)
             }
         }
         .alert("¿Mover archivos seleccionados a la Papelera?", isPresented: $showConfirmTrash) {
@@ -231,15 +231,15 @@ struct LargeFilesView: View {
                 HStack(spacing: 8) {
                     Text(file.name)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                         .lineLimit(1)
 
                     Text(file.folderLabel)
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.white.opacity(0.8))
+                        .foregroundColor(AppTheme.primaryText.opacity(0.8))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.white.opacity(0.09)))
+                        .background(Capsule().fill(AppTheme.subtleSurface))
 
                     if let age = file.ageLabel {
                         Text(age)
@@ -253,7 +253,7 @@ struct LargeFilesView: View {
 
                 Text(file.url.path)
                     .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundColor(Color.white.opacity(0.42))
+                    .foregroundColor(AppTheme.mutedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -262,14 +262,14 @@ struct LargeFilesView: View {
 
             Text(ByteFormat.string(from: file.sizeBytes))
                 .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
+                .foregroundColor(AppTheme.primaryText)
 
             Button {
                 NSWorkspace.shared.activateFileViewerSelecting([file.url])
             } label: {
                 Image(systemName: "magnifyingglass.circle")
                     .font(.system(size: 16))
-                    .foregroundColor(.white.opacity(0.65))
+                    .foregroundColor(AppTheme.mutedText)
             }
             .buttonStyle(.plain)
             .help("Mostrar en Finder")

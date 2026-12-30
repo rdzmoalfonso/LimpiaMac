@@ -45,7 +45,7 @@ struct OrphanedLeftoversView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Restos de Apps Eliminadas")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Encuentra datos huérfanos en Application Support, Containers, Group Containers y Caches de apps que ya borraste.")
                         .font(.system(size: 12.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -87,11 +87,11 @@ struct OrphanedLeftoversView: View {
                         TextField("Filtrar...", text: $searchText)
                             .textFieldStyle(.plain)
                             .font(.system(size: 12.5))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.07)))
+                    .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.subtleSurface))
                     .frame(maxWidth: 180)
                 }
 
@@ -136,7 +136,7 @@ struct OrphanedLeftoversView: View {
                                          : Color(red: 0.22, green: 0.88, blue: 0.62))
                     Text(msg)
                         .font(.system(size: 12))
-                        .foregroundColor(.white.opacity(0.92))
+                        .foregroundColor(AppTheme.primaryText.opacity(0.92))
                     Spacer()
                     if viewModel.orphanedNeedsPermissions {
                         Button("Gestión de apps") {
@@ -158,7 +158,7 @@ struct OrphanedLeftoversView: View {
                 .padding(.bottom, 10)
             }
 
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider().overlay(AppTheme.dividerColor)
 
             if viewModel.isScanningOrphaned {
                 VStack(spacing: 16) {
@@ -185,7 +185,7 @@ struct OrphanedLeftoversView: View {
                         .opacity(0.85)
                     Text("Recupera gigabytes de apps que ya no existen")
                         .font(.system(size: 18, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Comparamos tu carpeta ~/Library contra todas tus apps instaladas y en ejecución. Ningún archivo se marca automáticamente para que revises con total seguridad.")
                         .font(.system(size: 13))
                         .foregroundColor(AppTheme.mutedText)
@@ -201,7 +201,7 @@ struct OrphanedLeftoversView: View {
                         .foregroundStyle(AppTheme.successGradient)
                     Text("No se encontraron restos huérfanos")
                         .font(.system(size: 17, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Prueba bajando el filtro mínimo a «Todo» y pulsa «Reanalizar».")
                         .font(.system(size: 12.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -218,12 +218,12 @@ struct OrphanedLeftoversView: View {
                     .padding(.vertical, 14)
                 }
 
-                Divider().overlay(Color.white.opacity(0.08))
+                Divider().overlay(AppTheme.dividerColor)
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(viewModel.orphanedSelectedCount) seleccionados · Total detectado: \(ByteFormat.string(from: viewModel.orphanedTotalBytes))")
                             .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                         Text("Se moverán a la Papelera de forma segura para que puedas recuperarlos si lo necesitas.")
                             .font(.system(size: 11))
                             .foregroundColor(AppTheme.mutedText)
@@ -253,7 +253,7 @@ struct OrphanedLeftoversView: View {
                 }
                 .padding(.horizontal, 28)
                 .padding(.vertical, 14)
-                .background(Color.black.opacity(0.18))
+                .background(AppTheme.footerBarFill)
             }
         }
         .alert("¿Mover restos seleccionados a la Papelera?", isPresented: $showConfirmTrash) {
@@ -280,7 +280,7 @@ struct OrphanedLeftoversView: View {
 
                 Text(group.displayName)
                     .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.primaryText)
 
                 if group.isHighConfidence {
                     Text("Alta confianza")
@@ -300,7 +300,7 @@ struct OrphanedLeftoversView: View {
 
                 Text(group.bundleKey)
                     .font(.system(size: 10, design: .monospaced))
-                    .foregroundColor(Color.white.opacity(0.45))
+                    .foregroundColor(AppTheme.mutedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
@@ -308,7 +308,7 @@ struct OrphanedLeftoversView: View {
 
                 Text(ByteFormat.string(from: group.totalSizeBytes))
                     .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.primaryText)
             }
             .padding(.bottom, 2)
 
@@ -334,20 +334,20 @@ struct OrphanedLeftoversView: View {
                 HStack(spacing: 6) {
                     Text(item.kind)
                         .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundColor(.white.opacity(0.85))
+                        .foregroundColor(AppTheme.primaryText.opacity(0.85))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1.5)
-                        .background(Capsule().fill(Color.white.opacity(0.10)))
+                        .background(Capsule().fill(AppTheme.subtleSurface))
 
                     Text(item.name)
                         .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundColor(.white.opacity(0.92))
+                        .foregroundColor(AppTheme.primaryText.opacity(0.92))
                         .lineLimit(1)
                 }
 
                 Text(item.url.path)
                     .font(.system(size: 10, design: .monospaced))
-                    .foregroundColor(Color.white.opacity(0.40))
+                    .foregroundColor(AppTheme.mutedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -356,14 +356,14 @@ struct OrphanedLeftoversView: View {
 
             Text(ByteFormat.string(from: item.sizeBytes))
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .foregroundColor(.white.opacity(0.9))
+                .foregroundColor(AppTheme.primaryText.opacity(0.9))
 
             Button {
                 NSWorkspace.shared.activateFileViewerSelecting([item.url])
             } label: {
                 Image(systemName: "magnifyingglass.circle")
                     .font(.system(size: 15))
-                    .foregroundColor(.white.opacity(0.62))
+                    .foregroundColor(AppTheme.mutedText)
             }
             .buttonStyle(.plain)
             .help("Mostrar en Finder")
@@ -373,13 +373,13 @@ struct OrphanedLeftoversView: View {
             } label: {
                 Image(systemName: "eye.slash")
                     .font(.system(size: 13))
-                    .foregroundColor(.white.opacity(0.55))
+                    .foregroundColor(AppTheme.mutedText)
             }
             .buttonStyle(.plain)
             .help("Excluir esta ruta de futuros análisis")
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 8)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white.opacity(0.04)))
+        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(AppTheme.subtleSurface))
     }
 }

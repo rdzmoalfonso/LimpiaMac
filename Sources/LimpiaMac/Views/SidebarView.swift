@@ -21,7 +21,7 @@ struct SidebarView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("LimpiaMac")
                         .font(.system(size: 16, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text(DiskInfoService.macOSVersionLabel())
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(AppTheme.mutedText)
@@ -39,7 +39,7 @@ struct SidebarView: View {
                     Text("LIMPIEZA")
                         .font(.system(size: 10, weight: .semibold))
                         .tracking(1.1)
-                        .foregroundColor(Color.white.opacity(0.42))
+                        .foregroundColor(AppTheme.mutedText.opacity(0.75))
                         .padding(.horizontal, 12)
                         .padding(.top, 12)
                         .padding(.bottom, 3)
@@ -52,7 +52,7 @@ struct SidebarView: View {
                     Text("HERRAMIENTAS")
                         .font(.system(size: 10, weight: .semibold))
                         .tracking(1.1)
-                        .foregroundColor(Color.white.opacity(0.42))
+                        .foregroundColor(AppTheme.mutedText.opacity(0.75))
                         .padding(.horizontal, 12)
                         .padding(.top, 12)
                         .padding(.bottom, 3)
@@ -60,13 +60,14 @@ struct SidebarView: View {
                     sidebarRow(section: .uninstaller, badgeText: viewModel.appsScannedOnce ? "\(viewModel.installedApps.count)" : nil)
                     sidebarRow(section: .orphanedLeftovers, badgeText: viewModel.orphanedScannedOnce && viewModel.orphanedTotalBytes > 0 ? ByteFormat.string(from: viewModel.orphanedTotalBytes) : nil)
                     sidebarRow(section: .largeFiles, badgeText: viewModel.largeFilesScannedOnce && !viewModel.largeFiles.isEmpty ? "\(viewModel.largeFiles.count)" : nil)
+                    sidebarRow(section: .spaceLens, badgeText: viewModel.spaceLensScannedOnce && viewModel.spaceLensTotalBytes > 0 ? ByteFormat.string(from: viewModel.spaceLensTotalBytes) : nil)
                     sidebarRow(section: .duplicates, badgeText: viewModel.duplicatesScannedOnce && !viewModel.duplicateGroups.isEmpty ? "\(viewModel.duplicateGroups.count)" : nil)
                     sidebarRow(section: .performance, badgeText: viewModel.launchAgentsLoadedOnce && viewModel.enabledLaunchAgentsCount > 0 ? "\(viewModel.enabledLaunchAgentsCount)" : nil)
 
                     Text("SISTEMA")
                         .font(.system(size: 10, weight: .semibold))
                         .tracking(1.1)
-                        .foregroundColor(Color.white.opacity(0.42))
+                        .foregroundColor(AppTheme.mutedText.opacity(0.75))
                         .padding(.horizontal, 12)
                         .padding(.top, 12)
                         .padding(.bottom, 3)
@@ -83,20 +84,20 @@ struct SidebarView: View {
                 HStack {
                     Image(systemName: "internaldrive.fill")
                         .font(.system(size: 12))
-                        .foregroundColor(Color(red: 0.40, green: 0.78, blue: 0.99))
+                        .foregroundColor(Color(red: 0.28, green: 0.68, blue: 0.96))
                     Text("Disco principal")
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white.opacity(0.9))
+                        .foregroundColor(AppTheme.primaryText.opacity(0.92))
                     Spacer()
                     Text("\(Int((viewModel.diskSnapshot.usedFraction * 100).rounded()))%")
                         .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundColor(.white.opacity(0.75))
+                        .foregroundColor(AppTheme.primaryText.opacity(0.78))
                 }
 
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(Color.white.opacity(0.12))
+                            .fill(AppTheme.subtleSurface)
                             .frame(height: 6)
                         Capsule()
                             .fill(AppTheme.heroGradient)
@@ -112,7 +113,7 @@ struct SidebarView: View {
                     Spacer()
                     Text(ByteFormat.string(from: viewModel.diskSnapshot.totalBytes))
                         .font(.system(size: 10.5))
-                        .foregroundColor(Color.white.opacity(0.45))
+                        .foregroundColor(AppTheme.mutedText.opacity(0.8))
                 }
             }
             .glassCard(cornerRadius: 14, padding: 12)
@@ -124,8 +125,13 @@ struct SidebarView: View {
     }
 
     private var smartCareBadge: String? {
-        guard viewModel.phase == .results, viewModel.totalSelectedBytes > 0 else { return nil }
-        return ByteFormat.string(from: viewModel.totalSelectedBytes)
+        if viewModel.phase == .results, viewModel.totalSelectedBytes > 0 {
+            return ByteFormat.string(from: viewModel.totalSelectedBytes)
+        }
+        if viewModel.settings.shouldShowWeeklyReminder {
+            return "Toca"
+        }
+        return nil
     }
 
     private func badge(for category: CleaningCategory) -> String? {
@@ -150,7 +156,7 @@ struct SidebarView: View {
 
                 Text(section.title)
                     .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium, design: .rounded))
-                    .foregroundColor(isSelected ? .white : .white.opacity(0.78))
+                    .foregroundColor(isSelected ? .white : AppTheme.primaryText.opacity(0.82))
                     .lineLimit(1)
 
                 Spacer(minLength: 4)
@@ -158,12 +164,12 @@ struct SidebarView: View {
                 if let badgeText = badgeText {
                     Text(badgeText)
                         .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white.opacity(isSelected ? 0.95 : 0.80))
+                        .foregroundColor(isSelected ? .white.opacity(0.95) : AppTheme.primaryText.opacity(0.82))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(
                             Capsule()
-                                .fill(isSelected ? Color.white.opacity(0.22) : Color.white.opacity(0.10))
+                                .fill(isSelected ? Color.white.opacity(0.22) : AppTheme.subtleSurface)
                         )
                         .fixedSize()
                 }
@@ -173,7 +179,7 @@ struct SidebarView: View {
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(isSelected ? AnyShapeStyle(AppTheme.heroGradient) : AnyShapeStyle(Color.clear))
-                    .opacity(isSelected ? 0.88 : 1.0)
+                    .opacity(isSelected ? 0.90 : 1.0)
             )
             .contentShape(Rectangle())
         }
@@ -184,15 +190,16 @@ struct SidebarView: View {
         switch section {
         case .smartCare: return Color(red: 0.96, green: 0.36, blue: 0.72)
         case .caches: return Color(red: 0.94, green: 0.36, blue: 0.66)
-        case .logsAndJunk: return Color(red: 0.34, green: 0.72, blue: 0.98)
-        case .trash: return Color(red: 0.98, green: 0.56, blue: 0.32)
-        case .developer: return Color(red: 0.24, green: 0.84, blue: 0.72)
-        case .uninstaller: return Color(red: 0.64, green: 0.44, blue: 0.98)
-        case .orphanedLeftovers: return Color(red: 0.98, green: 0.42, blue: 0.42)
-        case .largeFiles: return Color(red: 0.98, green: 0.64, blue: 0.24)
-        case .performance: return Color(red: 0.24, green: 0.72, blue: 0.98)
-        case .duplicates: return Color(red: 0.86, green: 0.38, blue: 0.96)
-        case .settings: return Color.white.opacity(0.65)
+        case .logsAndJunk: return Color(red: 0.24, green: 0.62, blue: 0.96)
+        case .trash: return Color(red: 0.96, green: 0.48, blue: 0.26)
+        case .developer: return Color(red: 0.14, green: 0.76, blue: 0.64)
+        case .uninstaller: return Color(red: 0.58, green: 0.38, blue: 0.96)
+        case .orphanedLeftovers: return Color(red: 0.96, green: 0.36, blue: 0.40)
+        case .largeFiles: return Color(red: 0.96, green: 0.58, blue: 0.18)
+        case .spaceLens: return Color(red: 0.16, green: 0.72, blue: 0.86)
+        case .performance: return Color(red: 0.20, green: 0.64, blue: 0.96)
+        case .duplicates: return Color(red: 0.80, green: 0.32, blue: 0.94)
+        case .settings: return AppTheme.mutedText
         }
     }
 }

@@ -31,7 +31,7 @@ struct ContentView: View {
                     .frame(maxHeight: .infinity)
 
                 Divider()
-                    .overlay(Color.white.opacity(0.08))
+                    .overlay(AppTheme.dividerColor)
 
                 Group {
                     switch viewModel.selectedSection {
@@ -51,6 +51,8 @@ struct ContentView: View {
                         OrphanedLeftoversView()
                     case .largeFiles:
                         LargeFilesView()
+                    case .spaceLens:
+                        SpaceLensView()
                     case .performance:
                         PerformanceView()
                     case .duplicates:

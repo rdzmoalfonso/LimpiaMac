@@ -51,7 +51,7 @@ struct CategoryDetailView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(category.title)
                         .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text(category.subtitle)
                         .font(.system(size: 12.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -83,13 +83,13 @@ struct CategoryDetailView: View {
                         TextField("Filtrar por nombre o ruta...", text: $searchText)
                             .textFieldStyle(.plain)
                             .font(.system(size: 12.5))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color.white.opacity(0.07))
+                            .fill(AppTheme.subtleSurface)
                     )
                     .frame(maxWidth: 260)
 
@@ -116,7 +116,7 @@ struct CategoryDetailView: View {
                 .padding(.bottom, 12)
             }
 
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider().overlay(AppTheme.dividerColor)
 
             // Body
             if viewModel.phase == .idle {
@@ -153,12 +153,12 @@ struct CategoryDetailView: View {
 
             // Bottom Action Bar
             if !viewModel.items(for: category).isEmpty {
-                Divider().overlay(Color.white.opacity(0.08))
+                Divider().overlay(AppTheme.dividerColor)
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(selectedCount) de \(viewModel.items(for: category).count) seleccionados")
                             .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                         Text(category == .trash
                              ? "Vaciar Papelera elimina definitivamente estos elementos."
                              : (viewModel.settings.deleteMode == .moveToTrash
@@ -188,7 +188,7 @@ struct CategoryDetailView: View {
                 }
                 .padding(.horizontal, 28)
                 .padding(.vertical, 14)
-                .background(Color.black.opacity(0.18))
+                .background(AppTheme.footerBarFill)
             }
         }
     }
@@ -212,15 +212,15 @@ struct CategoryDetailView: View {
                 HStack(spacing: 8) {
                     Text(item.name)
                         .font(.system(size: 13.5, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                         .lineLimit(1)
 
                     Text(item.groupName)
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.white.opacity(0.75))
+                        .foregroundColor(AppTheme.mutedText)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.white.opacity(0.09)))
+                        .background(Capsule().fill(AppTheme.subtleSurface))
 
                     if item.requiresReview {
                         Text("Revisar")
@@ -234,7 +234,7 @@ struct CategoryDetailView: View {
 
                 Text(item.path.path)
                     .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundColor(Color.white.opacity(0.42))
+                    .foregroundColor(AppTheme.mutedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
@@ -251,7 +251,7 @@ struct CategoryDetailView: View {
             VStack(alignment: .trailing, spacing: 3) {
                 Text(ByteFormat.string(from: item.sizeBytes))
                     .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.primaryText)
                 Text("\(item.fileCount) arch.")
                     .font(.system(size: 10.5))
                     .foregroundColor(AppTheme.mutedText)
@@ -263,7 +263,7 @@ struct CategoryDetailView: View {
                 } label: {
                     Image(systemName: "magnifyingglass.circle")
                         .font(.system(size: 16))
-                        .foregroundColor(.white.opacity(0.65))
+                        .foregroundColor(AppTheme.mutedText)
                 }
                 .buttonStyle(.plain)
                 .help("Mostrar en Finder")
@@ -273,7 +273,7 @@ struct CategoryDetailView: View {
                 } label: {
                     Image(systemName: "eye.slash")
                         .font(.system(size: 14))
-                        .foregroundColor(.white.opacity(0.55))
+                        .foregroundColor(AppTheme.mutedText)
                 }
                 .buttonStyle(.plain)
                 .help("Excluir siempre de futuros análisis")
@@ -292,7 +292,7 @@ struct CategoryDetailView: View {
                 .opacity(0.85)
             Text(title)
                 .font(.system(size: 18, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
+                .foregroundColor(AppTheme.primaryText)
             Text(subtitle)
                 .font(.system(size: 13))
                 .foregroundColor(AppTheme.mutedText)

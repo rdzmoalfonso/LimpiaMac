@@ -20,26 +20,47 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Ajustes y Seguridad")
                         .font(.system(size: 26, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
-                    Text("Configura cómo LimpiaMac protege tus archivos y revisa tu historial.")
+                        .foregroundColor(AppTheme.primaryText)
+                    Text("Configura cómo LimpiaMac protege tus archivos, la apariencia y las actualizaciones.")
                         .font(.system(size: 13))
                         .foregroundColor(AppTheme.mutedText)
                 }
                 .padding(.top, 18)
+
+                // Apariencia (v1.3)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Label("Apariencia", systemImage: "circle.lefthalf.filled")
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundColor(AppTheme.primaryText)
+                        Spacer()
+                        Picker("Tema", selection: $settings.appearance) {
+                            ForEach(AppAppearance.allCases) { mode in
+                                Text(mode.title).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 250)
+                    }
+                    Text("Automático sigue el tema claro u oscuro configurado en macOS.")
+                        .font(.system(size: 11.5))
+                        .foregroundColor(AppTheme.mutedText)
+                }
+                .glassCard()
 
                 // Actualizaciones (v1.3)
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         Label("Actualizaciones", systemImage: "arrow.down.circle.fill")
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                         Spacer()
                         Text(UpdaterService.currentDisplayLabel)
                             .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.75))
+                            .foregroundColor(AppTheme.primaryText.opacity(0.78))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                            .background(Capsule().fill(AppTheme.subtleSurface))
                     }
 
                     Toggle(isOn: $settings.autoCheckUpdates) {
@@ -57,11 +78,11 @@ struct SettingsView: View {
                                 .foregroundColor(viewModel.updateHadError
                                                  ? Color(red: 1.0, green: 0.56, blue: 0.34)
                                                  : (viewModel.availableUpdate != nil
-                                                    ? Color(red: 0.36, green: 0.80, blue: 1.0)
-                                                    : Color(red: 0.22, green: 0.88, blue: 0.62)))
+                                                    ? Color(red: 0.24, green: 0.72, blue: 0.98)
+                                                    : Color(red: 0.16, green: 0.80, blue: 0.56)))
                             Text(status)
                                 .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.white.opacity(0.92))
+                                .foregroundColor(AppTheme.primaryText.opacity(0.92))
                             Spacer()
                         }
                     }
@@ -105,38 +126,30 @@ struct SettingsView: View {
                             .disabled(viewModel.isCheckingUpdates)
                         }
                     }
-
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Token de GitHub (opcional — solo si el repositorio es privado)")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(AppTheme.mutedText)
-                        HStack(spacing: 8) {
-                            SecureField("github_pat_... (permiso Contents: Read)", text: $settings.githubUpdateToken)
-                                .textFieldStyle(.plain)
-                                .font(.system(size: 11.5, design: .monospaced))
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.07)))
-                            if !settings.githubUpdateToken.isEmpty {
-                                Button("Borrar") {
-                                    settings.githubUpdateToken = ""
-                                }
-                                .buttonStyle(SecondaryGlassButtonStyle())
-                            }
-                        }
-                    }
-                    .padding(.top, 2)
                 }
                 .glassCard()
 
-                // Menu Bar Monitor
-                VStack(alignment: .leading, spacing: 8) {
+                // Recordatorio semanal & Barra de menú
+                VStack(alignment: .leading, spacing: 14) {
+                    Toggle(isOn: $settings.weeklyReminderEnabled) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label("Recordatorio de limpieza semanal", systemImage: "calendar.badge.clock")
+                                .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                                .foregroundColor(AppTheme.primaryText)
+                            Text(weeklyReminderSubtitle)
+                                .font(.system(size: 11.5))
+                                .foregroundColor(AppTheme.mutedText)
+                        }
+                    }
+                    .toggleStyle(.switch)
+
+                    Divider().overlay(AppTheme.dividerColor)
+
                     Toggle(isOn: $settings.showMenuBarIcon) {
                         VStack(alignment: .leading, spacing: 2) {
                             Label("Mostrar monitor en la barra de menú", systemImage: "menubar.rectangle")
                                 .font(.system(size: 14.5, weight: .semibold, design: .rounded))
-                                .foregroundColor(.white)
+                                .foregroundColor(AppTheme.primaryText)
                             Text("Muestra CPU, RAM y espacio libre junto al reloj. Puedes ocultarlo desde aquí o desde el mismo icono.")
                                 .font(.system(size: 11.5))
                                 .foregroundColor(AppTheme.mutedText)
@@ -150,7 +163,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Modo de eliminación", systemImage: "shield.lefthalf.filled")
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
 
                     ForEach(DeleteMode.allCases) { mode in
                         Button {
@@ -159,13 +172,13 @@ struct SettingsView: View {
                             HStack(alignment: .top, spacing: 12) {
                                 Image(systemName: settings.deleteMode == mode ? "largecircle.fill.circle" : "circle")
                                     .font(.system(size: 16))
-                                    .foregroundColor(settings.deleteMode == mode ? Color(red: 0.28, green: 0.80, blue: 0.98) : .white.opacity(0.4))
+                                    .foregroundColor(settings.deleteMode == mode ? Color(red: 0.24, green: 0.72, blue: 0.98) : AppTheme.mutedText)
                                     .padding(.top, 2)
 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(mode.title)
                                         .font(.system(size: 13.5, weight: .semibold, design: .rounded))
-                                        .foregroundColor(.white)
+                                        .foregroundColor(AppTheme.primaryText)
                                     Text(mode.description)
                                         .font(.system(size: 11.5))
                                         .foregroundColor(AppTheme.mutedText)
@@ -176,7 +189,7 @@ struct SettingsView: View {
                             .padding(10)
                             .background(
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(settings.deleteMode == mode ? Color.white.opacity(0.08) : Color.clear)
+                                    .fill(settings.deleteMode == mode ? AppTheme.subtleSurface : Color.clear)
                             )
                         }
                         .buttonStyle(.plain)
@@ -189,16 +202,16 @@ struct SettingsView: View {
                     HStack {
                         Label("Acceso total al disco", systemImage: "lock.open.fill")
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                         Spacer()
                         Text(viewModel.hasFullDiskAccess ? "Concedido" : "Pendiente")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundColor(viewModel.hasFullDiskAccess
-                                             ? Color(red: 0.20, green: 0.88, blue: 0.62)
-                                             : Color(red: 1.0, green: 0.78, blue: 0.28))
+                                             ? Color(red: 0.14, green: 0.76, blue: 0.54)
+                                             : Color(red: 0.90, green: 0.56, blue: 0.12))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                            .background(Capsule().fill(AppTheme.subtleSurface))
                     }
 
                     Text("macOS protege carpetas como la Papelera y algunas cachés de apps. Si otorgas Acceso total al disco a LimpiaMac, el análisis será más completo.")
@@ -223,7 +236,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Lista de exclusiones", systemImage: "eye.slash.fill")
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
 
                     Text("Las carpetas o archivos añadidos aquí nunca se mostrarán ni se eliminarán.")
                         .font(.system(size: 12))
@@ -233,10 +246,10 @@ struct SettingsView: View {
                         TextField("~/Library/Caches/MiApp", text: $newExclusionPath)
                             .textFieldStyle(.plain)
                             .font(.system(size: 12.5, design: .monospaced))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.07)))
+                            .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.subtleSurface))
 
                         Button("Añadir") {
                             settings.addExclusion(newExclusionPath)
@@ -254,13 +267,13 @@ struct SettingsView: View {
                     if settings.excludedPaths.isEmpty {
                         Text("No hay exclusiones configuradas.")
                             .font(.system(size: 12))
-                            .foregroundColor(Color.white.opacity(0.45))
+                            .foregroundColor(AppTheme.mutedText.opacity(0.75))
                     } else {
                         ForEach(settings.excludedPaths, id: \.self) { path in
                             HStack {
                                 Text(path)
                                     .font(.system(size: 11.5, design: .monospaced))
-                                    .foregroundColor(.white.opacity(0.85))
+                                    .foregroundColor(AppTheme.primaryText.opacity(0.85))
                                     .lineLimit(1)
                                     .truncationMode(.middle)
                                 Spacer()
@@ -268,7 +281,7 @@ struct SettingsView: View {
                                     settings.removeExclusion(path)
                                 } label: {
                                     Image(systemName: "xmark.circle.fill")
-                                        .foregroundColor(.white.opacity(0.5))
+                                        .foregroundColor(AppTheme.mutedText)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -283,7 +296,7 @@ struct SettingsView: View {
                     HStack {
                         Label("Historial de limpiezas", systemImage: "clock.arrow.circlepath")
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                         Spacer()
                         Text("Total acumulado: \(ByteFormat.string(from: settings.totalEverFreedBytes))")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -293,7 +306,7 @@ struct SettingsView: View {
                     if settings.history.isEmpty {
                         Text("Aún no has realizado ninguna limpieza.")
                             .font(.system(size: 12))
-                            .foregroundColor(Color.white.opacity(0.45))
+                            .foregroundColor(AppTheme.mutedText.opacity(0.75))
                     } else {
                         ForEach(settings.history.prefix(10)) { entry in
                             HStack {
@@ -303,10 +316,10 @@ struct SettingsView: View {
                                 Spacer()
                                 Text("\(entry.itemsCount) elem.")
                                     .font(.system(size: 11.5))
-                                    .foregroundColor(.white.opacity(0.65))
+                                    .foregroundColor(AppTheme.mutedText)
                                 Text(ByteFormat.string(from: entry.freedBytes))
                                     .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                                    .foregroundColor(.white)
+                                    .foregroundColor(AppTheme.primaryText)
                                     .frame(width: 82, alignment: .trailing)
                             }
                             .padding(.vertical, 3)
@@ -324,6 +337,21 @@ struct SettingsView: View {
             .padding(.horizontal, 32)
             .padding(.bottom, 30)
         }
+    }
+
+    private var weeklyReminderSubtitle: String {
+        if !settings.weeklyReminderEnabled {
+            return "Muestra un aviso discreto en Smart Care cuando pasen 7 días desde tu última limpieza."
+        }
+        if let days = settings.daysSinceLastCleanup {
+            if days >= 7 {
+                return "Han pasado \(days) días desde tu última limpieza. ¡Ya toca un escaneo rápido!"
+            } else {
+                let left = 7 - days
+                return left == 1 ? "Próximo recordatorio en 1 día." : "Próximo recordatorio en \(left) días."
+            }
+        }
+        return "Aún no tienes limpiezas registradas. Se mostrará en Smart Care."
     }
 
     private func pickExclusionFolder() {

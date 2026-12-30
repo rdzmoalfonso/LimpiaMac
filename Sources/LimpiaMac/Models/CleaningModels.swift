@@ -10,6 +10,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
     case uninstaller
     case orphanedLeftovers
     case largeFiles
+    case spaceLens
     case performance
     case duplicates
     case settings
@@ -26,6 +27,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .uninstaller: return "Aplicaciones"
         case .orphanedLeftovers: return "Restos de Apps"
         case .largeFiles: return "Archivos Grandes"
+        case .spaceLens: return "Space Lens"
         case .performance: return "Rendimiento"
         case .duplicates: return "Duplicados"
         case .settings: return "Ajustes"
@@ -42,6 +44,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .uninstaller: return "Apps"
         case .orphanedLeftovers: return "Restos"
         case .largeFiles: return "Grandes"
+        case .spaceLens: return "Space Lens"
         case .performance: return "Rendimiento"
         case .duplicates: return "Duplicados"
         case .settings: return "Ajustes"
@@ -58,6 +61,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .uninstaller: return "square.stack.3d.up.fill"
         case .orphanedLeftovers: return "trash.slash.fill"
         case .largeFiles: return "externaldrive.badge.timemachine"
+        case .spaceLens: return "circle.grid.cross.fill"
         case .performance: return "speedometer"
         case .duplicates: return "doc.on.doc.fill"
         case .settings: return "gearshape.fill"
@@ -70,7 +74,7 @@ enum SidebarSection: String, Identifiable, CaseIterable {
         case .logsAndJunk: return .logsAndJunk
         case .trash: return .trash
         case .developer: return .developer
-        case .smartCare, .uninstaller, .orphanedLeftovers, .largeFiles, .performance, .duplicates, .settings: return nil
+        case .smartCare, .uninstaller, .orphanedLeftovers, .largeFiles, .spaceLens, .performance, .duplicates, .settings: return nil
         }
     }
 }
@@ -374,6 +378,41 @@ struct DuplicateGroup: Identifiable, Hashable {
 
     var shortHash: String {
         String(hash.prefix(12))
+    }
+}
+
+// MARK: - v1.3 Space Lens & Appearance Models
+
+struct SpaceLensNode: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
+    let url: URL
+    let isDirectory: Bool
+    let sizeBytes: Int64
+    let fractionOfParent: Double
+}
+
+enum AppAppearance: String, CaseIterable, Identifiable, Codable {
+    case system
+    case dark
+    case light
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .system: return "Automático"
+        case .dark: return "Oscuro"
+        case .light: return "Claro"
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .dark: return .dark
+        case .light: return .light
+        }
     }
 }
 

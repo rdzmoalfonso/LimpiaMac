@@ -40,7 +40,7 @@ struct UninstallerView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Desinstalador de Apps")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Elimina aplicaciones completas junto con sus restos en Library enviándolas a la Papelera.")
                         .font(.system(size: 12.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -68,7 +68,7 @@ struct UninstallerView: View {
                                          : Color(red: 0.22, green: 0.88, blue: 0.62))
                     Text(msg)
                         .font(.system(size: 12))
-                        .foregroundColor(.white.opacity(0.92))
+                        .foregroundColor(AppTheme.primaryText.opacity(0.92))
                     Spacer()
                     if viewModel.uninstallNeedsPermissions {
                         Button("Gestión de apps") {
@@ -90,7 +90,7 @@ struct UninstallerView: View {
                 .padding(.bottom, 12)
             }
 
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider().overlay(AppTheme.dividerColor)
 
             if viewModel.isScanningApps {
                 VStack(spacing: 14) {
@@ -111,7 +111,7 @@ struct UninstallerView: View {
                         .opacity(0.85)
                     Text("Descubre qué apps ocupan más espacio")
                         .font(.system(size: 18, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Pulsa «Escanear apps» para inventariar /Applications y ~/Applications junto con sus archivos asociados.")
                         .font(.system(size: 13))
                         .foregroundColor(AppTheme.mutedText)
@@ -130,11 +130,11 @@ struct UninstallerView: View {
                             TextField("Buscar aplicación...", text: $searchText)
                                 .textFieldStyle(.plain)
                                 .font(.system(size: 12.5))
-                                .foregroundColor(.white)
+                                .foregroundColor(AppTheme.primaryText)
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.07)))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.subtleSurface))
                         .padding(.horizontal, 14)
                         .padding(.top, 12)
 
@@ -150,7 +150,7 @@ struct UninstallerView: View {
                     }
                     .frame(width: 310)
 
-                    Divider().overlay(Color.white.opacity(0.08))
+                    Divider().overlay(AppTheme.dividerColor)
 
                     // Right App Detail
                     if let app = selectedApp {
@@ -187,7 +187,7 @@ struct UninstallerView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.name)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                         .lineLimit(1)
                     Text("\(app.leftovers.count) restos · v\(app.version)")
                         .font(.system(size: 10.5))
@@ -198,7 +198,7 @@ struct UninstallerView: View {
 
                 Text(ByteFormat.string(from: app.totalSizeBytes))
                     .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundColor(.white.opacity(0.9))
+                    .foregroundColor(AppTheme.primaryText.opacity(0.9))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -226,7 +226,7 @@ struct UninstallerView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(app.name)
                         .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Versión \(app.version) · \(app.bundleID.isEmpty ? "Sin Bundle ID" : app.bundleID)")
                         .font(.system(size: 11.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -250,7 +250,7 @@ struct UninstallerView: View {
 
             Text("Elementos asociados encontrados (\(app.leftovers.count))")
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundColor(.white.opacity(0.9))
+                .foregroundColor(AppTheme.primaryText.opacity(0.9))
 
             if app.leftovers.isEmpty {
                 Text("No se encontraron cachés ni archivos residuales en tu carpeta Library.")
@@ -274,10 +274,10 @@ struct UninstallerView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(leftover.kind)
                                         .font(.system(size: 12, weight: .semibold, design: .rounded))
-                                        .foregroundColor(.white)
+                                        .foregroundColor(AppTheme.primaryText)
                                     Text(leftover.url.path)
                                         .font(.system(size: 10, design: .monospaced))
-                                        .foregroundColor(Color.white.opacity(0.45))
+                                        .foregroundColor(AppTheme.mutedText)
                                         .lineLimit(1)
                                         .truncationMode(.middle)
                                 }
@@ -286,13 +286,13 @@ struct UninstallerView: View {
 
                                 Text(ByteFormat.string(from: leftover.sizeBytes))
                                     .font(.system(size: 12, weight: .bold, design: .rounded))
-                                    .foregroundColor(.white)
+                                    .foregroundColor(AppTheme.primaryText)
 
                                 Button {
                                     NSWorkspace.shared.activateFileViewerSelecting([leftover.url])
                                 } label: {
                                     Image(systemName: "magnifyingglass.circle")
-                                        .foregroundColor(.white.opacity(0.55))
+                                        .foregroundColor(AppTheme.mutedText)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -334,7 +334,7 @@ struct UninstallerView: View {
                 .foregroundColor(AppTheme.mutedText)
             Text(value)
                 .font(.system(size: 14.5, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
+                .foregroundColor(AppTheme.primaryText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(cornerRadius: 12, padding: 12)

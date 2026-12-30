@@ -56,7 +56,7 @@ struct PerformanceView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Rendimiento y Mantenimiento")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Controla tus agentes de inicio, vigila procesos pesados y ejecuta tareas rápidas de macOS.")
                         .font(.system(size: 12.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -116,7 +116,7 @@ struct PerformanceView: View {
             .padding(.horizontal, 28)
             .padding(.bottom, 12)
 
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider().overlay(AppTheme.dividerColor)
 
             // Active Tab Content
             switch selectedTab {
@@ -191,7 +191,7 @@ struct PerformanceView: View {
                         .foregroundStyle(AppTheme.successGradient)
                     Text("Sin agentes de inicio de usuario")
                         .font(.system(size: 17, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("No se encontraron archivos .plist en ~/Library/LaunchAgents.")
                         .font(.system(size: 12.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -244,7 +244,7 @@ struct PerformanceView: View {
 
                 Text(agent.programDescription)
                     .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundColor(Color.white.opacity(0.44))
+                    .foregroundColor(AppTheme.mutedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -256,7 +256,7 @@ struct PerformanceView: View {
             } label: {
                 Image(systemName: "magnifyingglass.circle")
                     .font(.system(size: 16))
-                    .foregroundColor(.white.opacity(0.65))
+                    .foregroundColor(AppTheme.mutedText)
             }
             .buttonStyle(.plain)
             .help("Mostrar archivo .plist en Finder")
@@ -343,7 +343,7 @@ struct PerformanceView: View {
                     .foregroundColor(AppTheme.mutedText)
                 Text(value)
                     .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.primaryText)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -357,15 +357,15 @@ struct PerformanceView: View {
                 HStack(spacing: 8) {
                     Text(proc.name)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                         .lineLimit(1)
                     Text("PID \(proc.pid)")
                         .font(.system(size: 10, design: .monospaced))
-                        .foregroundColor(Color.white.opacity(0.45))
+                        .foregroundColor(AppTheme.mutedText)
                 }
                 Text(proc.command)
                     .font(.system(size: 10, design: .monospaced))
-                    .foregroundColor(Color.white.opacity(0.38))
+                    .foregroundColor(AppTheme.mutedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -385,7 +385,7 @@ struct PerformanceView: View {
             VStack(alignment: .trailing, spacing: 1) {
                 Text(ByteFormat.string(from: proc.memoryBytes))
                     .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.primaryText)
                 Text("RAM")
                     .font(.system(size: 9.5))
                     .foregroundColor(AppTheme.mutedText)
@@ -397,7 +397,7 @@ struct PerformanceView: View {
             } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 16))
-                    .foregroundColor(.white.opacity(0.55))
+                    .foregroundColor(AppTheme.mutedText)
             }
             .buttonStyle(.plain)
             .help("Cerrar proceso")
@@ -447,7 +447,7 @@ struct PerformanceView: View {
                     HStack(spacing: 8) {
                         Text(task.title)
                             .font(.system(size: 14.5, weight: .bold, design: .rounded))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                         if task.requiresAdmin {
                             tagPill("Requiere admin", color: Color(red: 1.0, green: 0.72, blue: 0.24))
                         }
@@ -483,7 +483,7 @@ struct PerformanceView: View {
                         .foregroundColor(result.success ? Color(red: 0.22, green: 0.88, blue: 0.62) : Color(red: 1.0, green: 0.56, blue: 0.34))
                     Text(result.message)
                         .font(.system(size: 11.5))
-                        .foregroundColor(.white.opacity(0.88))
+                        .foregroundColor(AppTheme.primaryText.opacity(0.88))
                     Spacer()
                 }
                 .padding(.top, 2)
@@ -509,7 +509,7 @@ struct PerformanceView: View {
                 .foregroundColor(isError ? Color(red: 1.0, green: 0.52, blue: 0.38) : Color(red: 0.22, green: 0.88, blue: 0.62))
             Text(message)
                 .font(.system(size: 12))
-                .foregroundColor(.white)
+                .foregroundColor(AppTheme.primaryText)
             Spacer()
         }
         .glassCard(cornerRadius: 12, padding: 10)

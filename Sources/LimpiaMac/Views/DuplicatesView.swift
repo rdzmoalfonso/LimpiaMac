@@ -34,7 +34,7 @@ struct DuplicatesView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Buscador de Duplicados")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Detecta copias exactas por contenido real usando hash SHA-256 en tus carpetas personales.")
                         .font(.system(size: 12.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -91,7 +91,7 @@ struct DuplicatesView: View {
                         .foregroundColor(Color(red: 0.22, green: 0.88, blue: 0.62))
                     Text(msg)
                         .font(.system(size: 12))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Spacer()
                 }
                 .glassCard(cornerRadius: 12, padding: 10)
@@ -99,7 +99,7 @@ struct DuplicatesView: View {
                 .padding(.bottom, 10)
             }
 
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider().overlay(AppTheme.dividerColor)
 
             if viewModel.isScanningDuplicates {
                 VStack(spacing: 16) {
@@ -126,7 +126,7 @@ struct DuplicatesView: View {
                         .opacity(0.85)
                     Text("Encuentra copias exactas con SHA-256")
                         .font(.system(size: 18, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Compara Descargas, Documentos, Escritorio, Videos, Imágenes y Música. Ningún archivo se marca automáticamente.")
                         .font(.system(size: 13))
                         .foregroundColor(AppTheme.mutedText)
@@ -142,7 +142,7 @@ struct DuplicatesView: View {
                         .foregroundStyle(AppTheme.successGradient)
                     Text("No se encontraron archivos duplicados")
                         .font(.system(size: 17, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                     Text("Tus carpetas analizadas no contienen copias exactas mayores al tamaño elegido.")
                         .font(.system(size: 12.5))
                         .foregroundColor(AppTheme.mutedText)
@@ -159,12 +159,12 @@ struct DuplicatesView: View {
                     .padding(.vertical, 14)
                 }
 
-                Divider().overlay(Color.white.opacity(0.08))
+                Divider().overlay(AppTheme.dividerColor)
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(viewModel.duplicatesSelectedCount) seleccionados · Recuperable hasta \(ByteFormat.string(from: viewModel.duplicatesReclaimableBytes))")
                             .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                            .foregroundColor(.white)
+                            .foregroundColor(AppTheme.primaryText)
                         Text("Los archivos se moverán a la Papelera de forma segura.")
                             .font(.system(size: 11))
                             .foregroundColor(AppTheme.mutedText)
@@ -194,7 +194,7 @@ struct DuplicatesView: View {
                 }
                 .padding(.horizontal, 28)
                 .padding(.vertical, 14)
-                .background(Color.black.opacity(0.18))
+                .background(AppTheme.footerBarFill)
             }
         }
         .alert("¿Mover duplicados seleccionados a la Papelera?", isPresented: $showConfirmTrash) {
@@ -216,7 +216,7 @@ struct DuplicatesView: View {
 
                 Text("\(group.files.count) copias idénticas")
                     .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.primaryText)
 
                 Text(ByteFormat.string(from: group.fileSizeBytes) + " c/u")
                     .font(.system(size: 11, weight: .medium))
@@ -224,10 +224,10 @@ struct DuplicatesView: View {
 
                 Text("SHA-256: \(group.shortHash)…")
                     .font(.system(size: 9.5, design: .monospaced))
-                    .foregroundColor(Color.white.opacity(0.55))
+                    .foregroundColor(AppTheme.mutedText)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Capsule().fill(Color.white.opacity(0.08)))
+                    .background(Capsule().fill(AppTheme.subtleSurface))
 
                 Spacer()
 
@@ -264,15 +264,15 @@ struct DuplicatesView: View {
                 HStack(spacing: 6) {
                     Text(file.name)
                         .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(AppTheme.primaryText)
                         .lineLimit(1)
 
                     Text(file.folderLabel)
                         .font(.system(size: 9.5, weight: .medium))
-                        .foregroundColor(.white.opacity(0.8))
+                        .foregroundColor(AppTheme.primaryText.opacity(0.8))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1.5)
-                        .background(Capsule().fill(Color.white.opacity(0.09)))
+                        .background(Capsule().fill(AppTheme.subtleSurface))
 
                     if isOriginal {
                         Text("Original sugerido")
@@ -286,7 +286,7 @@ struct DuplicatesView: View {
 
                 Text(file.url.path)
                     .font(.system(size: 10, design: .monospaced))
-                    .foregroundColor(Color.white.opacity(0.42))
+                    .foregroundColor(AppTheme.mutedText)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -298,13 +298,13 @@ struct DuplicatesView: View {
             } label: {
                 Image(systemName: "magnifyingglass.circle")
                     .font(.system(size: 15))
-                    .foregroundColor(.white.opacity(0.65))
+                    .foregroundColor(AppTheme.mutedText)
             }
             .buttonStyle(.plain)
             .help("Mostrar en Finder")
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 8)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white.opacity(0.04)))
+        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(AppTheme.subtleSurface))
     }
 }
