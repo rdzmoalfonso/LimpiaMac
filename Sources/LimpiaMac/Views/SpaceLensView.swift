@@ -203,27 +203,44 @@ struct SpaceLensView: View {
                     .foregroundColor(AppTheme.mutedText)
             }
 
-            // Proportional stacked bar
+            // Proportional stacked bar (strictly constrained to geo.size.width)
             GeometryReader { geo in
-                HStack(spacing: 2) {
+                let spacing: CGFloat = 2
+                let hasRest = restBytes > 0
+                let totalSegments = topNodes.count + (hasRest ? 1 : 0)
+                let totalSpacing = CGFloat(max(0, totalSegments - 1)) * spacing
+                let availableWidth = max(0, geo.size.width - totalSpacing)
+                let weightSum = max(0.0001, topNodes.reduce(0.0) { $0 + $1.fractionOfParent } + (hasRest ? Double(restBytes) / Double(max(1, viewModel.spaceLensTotalBytes)) : 0.0))
+
+                HStack(spacing: spacing) {
                     ForEach(Array(topNodes.enumerated()), id: \.element.id) { idx, node in
-                        let width = max(14, geo.size.width * CGFloat(node.fractionOfParent))
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(tilePalette[idx % tilePalette.count])
-                            .frame(width: width)
-                            .help("\(node.name): \(ByteFormat.string(from: node.sizeBytes))")
-                            .onTapGesture {
-                                if node.isDirectory {
-                                    viewModel.scanSpaceLens(url: node.url)
+                        let ratio = max(0.0, node.fractionOfParent / weightSum)
+                        let width = max(0, availableWidth * CGFloat(ratio))
+                        if width >= 1 {
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(tilePalette[idx % tilePalette.count])
+                                .frame(width: width)
+                                .help("\(node.name): \(ByteFormat.string(from: node.sizeBytes))")
+                                .onTapGesture {
+                                    if node.isDirectory {
+                                        viewModel.scanSpaceLens(url: node.url)
+                                    }
                                 }
-                            }
+                        }
                     }
-                    if restBytes > 0 {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(AppTheme.subtleSurface)
-                            .help("Otros: \(ByteFormat.string(from: restBytes))")
+                    if hasRest {
+                        let restRatio = max(0.0, (Double(restBytes) / Double(max(1, viewModel.spaceLensTotalBytes))) / weightSum)
+                        let restWidth = max(0, availableWidth * CGFloat(restRatio))
+                        if restWidth >= 1 {
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(AppTheme.subtleSurface)
+                                .frame(width: restWidth)
+                                .help("Otros: \(ByteFormat.string(from: restBytes))")
+                        }
                     }
                 }
+                .frame(width: geo.size.width, height: 28, alignment: .leading)
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             }
             .frame(height: 28)
 
