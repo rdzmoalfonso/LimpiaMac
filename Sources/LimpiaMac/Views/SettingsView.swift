@@ -64,12 +64,15 @@ struct SettingsView: View {
                             .background(Capsule().fill(AppTheme.subtleSurface))
                     }
 
-                    Toggle(isOn: $settings.autoCheckUpdates) {
+                    HStack(alignment: .center, spacing: 12) {
+                        Toggle("", isOn: $settings.autoCheckUpdates)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
                         Text("Comprobar nuevas versiones automáticamente al abrir LimpiaMac")
                             .font(.system(size: 12))
                             .foregroundColor(AppTheme.mutedText)
+                        Spacer()
                     }
-                    .toggleStyle(.switch)
 
                     if let status = viewModel.updateStatusMessage {
                         HStack(spacing: 8) {
@@ -132,7 +135,10 @@ struct SettingsView: View {
 
                 // Recordatorio semanal & Barra de menú
                 VStack(alignment: .leading, spacing: 14) {
-                    Toggle(isOn: $settings.weeklyReminderEnabled) {
+                    HStack(alignment: .center, spacing: 12) {
+                        Toggle("", isOn: $settings.weeklyReminderEnabled)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
                         VStack(alignment: .leading, spacing: 2) {
                             Label("Recordatorio de limpieza semanal", systemImage: "calendar.badge.clock")
                                 .font(.system(size: 14.5, weight: .semibold, design: .rounded))
@@ -141,12 +147,15 @@ struct SettingsView: View {
                                 .font(.system(size: 11.5))
                                 .foregroundColor(AppTheme.mutedText)
                         }
+                        Spacer()
                     }
-                    .toggleStyle(.switch)
 
                     Divider().overlay(AppTheme.dividerColor)
 
-                    Toggle(isOn: $settings.showMenuBarIcon) {
+                    HStack(alignment: .center, spacing: 12) {
+                        Toggle("", isOn: $settings.showMenuBarIcon)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
                         VStack(alignment: .leading, spacing: 2) {
                             Label("Mostrar monitor en la barra de menú", systemImage: "menubar.rectangle")
                                 .font(.system(size: 14.5, weight: .semibold, design: .rounded))
@@ -155,8 +164,8 @@ struct SettingsView: View {
                                 .font(.system(size: 11.5))
                                 .foregroundColor(AppTheme.mutedText)
                         }
+                        Spacer()
                     }
-                    .toggleStyle(.switch)
                 }
                 .glassCard()
 
