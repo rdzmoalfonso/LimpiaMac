@@ -73,6 +73,11 @@ final class AppViewModel: ObservableObject {
     @Published var orphanedHadFailures: Bool = false
     @Published var orphanedNeedsPermissions: Bool = false
 
+    // Post-install installer cleanup prompt
+    @Published var pendingInstallerFiles: [DownloadedInstallerItem] = []
+    @Published var showInstallerCleanupAlert: Bool = false
+    private var didCheckInstallers: Bool = false
+
     let settings: SettingsStore
     private let scanner = ScannerService()
     private let cleaner = CleanerService()
@@ -731,6 +736,55 @@ final class AppViewModel: ObservableObject {
                 self.orphanedMessage = prefix + result.failures.joined(separator: "; ")
             }
         }
+    }
+
+    // MARK: - Post-Install Installer Cleanup
+
+    var installerCleanupAlertMessage: String {
+        let count = pendingInstallerFiles.count
+        let total = pendingInstallerFiles.reduce(Int64(0)) { $0 + $1.sizeBytes }
+        if count == 1, let first = pendingInstallerFiles.first {
+            return "LimpiaMac ya está instalado en Aplicaciones. Se encontró «\(first.name)» (\(ByteFormat.string(from: first.sizeBytes))). ¿Quieres moverlo a la Papelera y expulsar la imagen de disco si está montada?"
+        }
+        return "LimpiaMac ya está instalado en Aplicaciones. Se encontraron \(count) instaladores descargados (\(ByteFormat.string(from: total))). ¿Quieres moverlos a la Papelera?"
+    }
+
+    func checkForDownloadedInstallersIfNeeded() {
+        guard !didCheckInstallers else { return }
+        didCheckInstallers = true
+
+        Task {
+            // Brief delay so the main window renders smoothly before presenting the prompt
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            let found = InstallerCleanupService.findPendingInstallers()
+            guard !found.isEmpty else { return }
+            self.pendingInstallerFiles = found
+            self.showInstallerCleanupAlert = true
+        }
+    }
+
+    func movePendingInstallersToTrash() {
+        let items = pendingInstallerFiles
+        guard !items.isEmpty else { return }
+        InstallerCleanupService.markDismissed(items)
+        pendingInstallerFiles = []
+
+        Task {
+            let result = InstallerCleanupService.moveToTrash(items)
+            self.refreshSystemStatus()
+            if result.removedCount > 0 {
+                self.settings.recordCleanup(
+                    freedBytes: result.freedBytes,
+                    itemsCount: result.removedCount,
+                    mode: .moveToTrash
+                )
+            }
+        }
+    }
+
+    func dismissInstallerCleanup() {
+        InstallerCleanupService.markDismissed(pendingInstallerFiles)
+        pendingInstallerFiles = []
     }
 
     func resetToIdle() {

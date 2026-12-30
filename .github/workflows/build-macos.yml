@@ -52,6 +52,7 @@ jobs:
               - **Tareas rápidas de mantenimiento**: vaciar caché DNS, reconstruir Launch Services y reiniciar Quick Look.
             - **Buscador de Duplicados (`Duplicados`)**: detecta copias exactas por contenido usando hash **SHA-256** (con pre-filtro por tamaño y hash parcial), etiqueta el original sugerido y permite seleccionar copias o moverlas de forma segura a la Papelera.
             - **Restos de Apps Eliminadas (`Restos de Apps`)**: detecta datos huérfanos en `Application Support`, `Caches`, `Containers`, `Group Containers`, `Application Scripts`, `Saved Application State`, `Preferences`, `Logs`, `HTTPStorages`, `WebKit` y `LaunchAgents` de apps que ya borraste.
+            - **Limpieza automática del instalador**: al abrir LimpiaMac desde **Aplicaciones**, si encuentra `LimpiaMac*.dmg`/`.zip`/`.pkg` en Descargas o Escritorio, ofrece expulsar el disco montado y mover el instalador a la Papelera.
             - Incluye `ROADMAP.md` actualizado hacia v1.3.
 
             ### Cómo actualizar

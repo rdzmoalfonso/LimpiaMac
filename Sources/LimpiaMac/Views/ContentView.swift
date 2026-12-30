@@ -63,6 +63,17 @@ struct ContentView: View {
         }
         .onAppear {
             viewModel.refreshSystemStatus()
+            viewModel.checkForDownloadedInstallersIfNeeded()
+        }
+        .alert("¿Mover instalador a la Papelera?", isPresented: $viewModel.showInstallerCleanupAlert) {
+            Button("Ahora no", role: .cancel) {
+                viewModel.dismissInstallerCleanup()
+            }
+            Button("Mover a la Papelera") {
+                viewModel.movePendingInstallersToTrash()
+            }
+        } message: {
+            Text(viewModel.installerCleanupAlertMessage)
         }
         .alert("¿Eliminar permanentemente?", isPresented: $viewModel.showConfirmPermanentDelete) {
             Button("Cancelar", role: .cancel) {
