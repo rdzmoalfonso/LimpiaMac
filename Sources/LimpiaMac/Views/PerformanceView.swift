@@ -18,6 +18,7 @@ struct PerformanceView: View {
     private enum ProcessSort: String, CaseIterable, Identifiable {
         case cpu = "CPU"
         case ram = "RAM"
+        case name = "A-Z"
         var id: String { rawValue }
     }
 
@@ -60,6 +61,12 @@ struct PerformanceView: View {
             return viewModel.topProcesses.sorted {
                 if $0.memoryBytes != $1.memoryBytes { return $0.memoryBytes > $1.memoryBytes }
                 return $0.cpuPercent > $1.cpuPercent
+            }
+        case .name:
+            return viewModel.topProcesses.sorted {
+                let cmp = $0.name.localizedCaseInsensitiveCompare($1.name)
+                if cmp != .orderedSame { return cmp == .orderedAscending }
+                return $0.pid < $1.pid
             }
         }
     }
@@ -179,7 +186,7 @@ struct PerformanceView: View {
                             }
                             .pickerStyle(.segmented)
                             .labelsHidden()
-                            .frame(width: 120)
+                            .frame(width: 174)
                         }
                     }
                 }
