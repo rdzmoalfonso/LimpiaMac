@@ -116,6 +116,7 @@ final class AppViewModel: ObservableObject {
     private let notificationScheduler = NotificationSchedulerService()
     private let monitor = SystemMonitorService()
     private var monitorTimer: Timer?
+    private var isSamplingProcesses: Bool = false
     private var menuBarController: MenuBarController?
     private var menuBarCancellable: AnyCancellable?
     private var didConfigureNotifications: Bool = false
@@ -499,17 +500,21 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    func refreshTopProcesses() {
-        guard !isLoadingProcesses else { return }
-        isLoadingProcesses = true
-        processMessage = nil
-        processHadError = false
+    func refreshTopProcesses(silent: Bool = false) {
+        guard !isSamplingProcesses else { return }
+        isSamplingProcesses = true
+        if !silent {
+            isLoadingProcesses = true
+            processMessage = nil
+            processHadError = false
+        }
 
         Task {
             let list = await performanceService.sampleTopProcesses(limit: 40)
             self.topProcesses = list
             self.systemMetrics = self.monitor.sample()
             self.isLoadingProcesses = false
+            self.isSamplingProcesses = false
         }
     }
 
@@ -520,7 +525,7 @@ final class AppViewModel: ObservableObject {
             self.processMessage = res.message
             if res.success {
                 try? await Task.sleep(nanoseconds: 500_000_000)
-                self.refreshTopProcesses()
+                self.refreshTopProcesses(silent: true)
             }
         }
     }

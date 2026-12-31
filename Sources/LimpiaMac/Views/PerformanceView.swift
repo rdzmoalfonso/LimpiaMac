@@ -6,6 +6,7 @@ struct PerformanceView: View {
     @State private var selectedTab: PerformanceTab = .launchAgents
     @State private var processSort: ProcessSort = .cpu
     @State private var processToTerminate: ProcessUsageItem?
+    @AppStorage("limpiamac.processRefreshIntervalSeconds") private var refreshIntervalSeconds: Int = ProcessRefreshInterval.threeSeconds.rawValue
 
     private enum PerformanceTab: String, CaseIterable, Identifiable {
         case launchAgents = "Inicio"
@@ -18,6 +19,34 @@ struct PerformanceView: View {
         case cpu = "CPU"
         case ram = "RAM"
         var id: String { rawValue }
+    }
+
+    private enum ProcessRefreshInterval: Int, CaseIterable, Identifiable {
+        case paused = 0
+        case twoSeconds = 2
+        case threeSeconds = 3
+        case fiveSeconds = 5
+        case tenSeconds = 10
+
+        var id: Int { rawValue }
+
+        var shortLabel: String {
+            self == .paused ? "Pausado" : "\(rawValue) s"
+        }
+
+        var menuLabel: String {
+            self == .paused ? "Pausar actualización" : "Cada \(rawValue) segundos"
+        }
+    }
+
+    private var activeRefreshInterval: ProcessRefreshInterval {
+        ProcessRefreshInterval(rawValue: refreshIntervalSeconds) ?? .threeSeconds
+    }
+
+    private struct ProcessPollingKey: Equatable {
+        let isProcessesTab: Bool
+        let intervalSeconds: Int
+        let isAlertOpen: Bool
     }
 
     private var sortedProcesses: [ProcessUsageItem] {
@@ -100,18 +129,58 @@ struct PerformanceView: View {
                 Spacer()
 
                 if selectedTab == .processes {
-                    HStack(spacing: 8) {
-                        Text("Ordenar:")
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundColor(AppTheme.mutedText)
-                        Picker("Ordenar", selection: $processSort) {
-                            ForEach(ProcessSort.allCases) { mode in
-                                Text(mode.rawValue).tag(mode)
+                    HStack(spacing: 14) {
+                        Menu {
+                            ForEach(ProcessRefreshInterval.allCases) { option in
+                                Button {
+                                    refreshIntervalSeconds = option.rawValue
+                                } label: {
+                                    if activeRefreshInterval == option {
+                                        Label(option.menuLabel, systemImage: "checkmark")
+                                    } else {
+                                        Text(option.menuLabel)
+                                    }
+                                }
                             }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(activeRefreshInterval == .paused
+                                          ? AppTheme.mutedText.opacity(0.6)
+                                          : Color(red: 0.20, green: 0.86, blue: 0.66))
+                                    .frame(width: 7, height: 7)
+                                Text(activeRefreshInterval == .paused ? "Pausado" : "Auto · \(activeRefreshInterval.shortLabel)")
+                                    .font(.system(size: 11.5, weight: .medium))
+                                    .foregroundColor(AppTheme.primaryText)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(AppTheme.subtleSurface)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .stroke(AppTheme.cardBorder, lineWidth: 1)
+                            )
                         }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .frame(width: 120)
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .help("Cambiar frecuencia de actualización automática")
+
+                        HStack(spacing: 8) {
+                            Text("Ordenar:")
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundColor(AppTheme.mutedText)
+                            Picker("Ordenar", selection: $processSort) {
+                                ForEach(ProcessSort.allCases) { mode in
+                                    Text(mode.rawValue).tag(mode)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                            .frame(width: 120)
+                        }
                     }
                 }
             }
@@ -136,6 +205,25 @@ struct PerformanceView: View {
             }
             if viewModel.topProcesses.isEmpty {
                 viewModel.refreshTopProcesses()
+            }
+        }
+        .task(id: ProcessPollingKey(
+            isProcessesTab: selectedTab == .processes,
+            intervalSeconds: activeRefreshInterval.rawValue,
+            isAlertOpen: processToTerminate != nil
+        )) {
+            let interval = activeRefreshInterval.rawValue
+            guard selectedTab == .processes,
+                  processToTerminate == nil,
+                  interval > 0 else { return }
+
+            viewModel.refreshTopProcesses(silent: !viewModel.topProcesses.isEmpty)
+            let nanoseconds = UInt64(interval) * 1_000_000_000
+
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: nanoseconds)
+                guard !Task.isCancelled else { break }
+                viewModel.refreshTopProcesses(silent: true)
             }
         }
         .alert(
